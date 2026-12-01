@@ -78,8 +78,13 @@ async function run() {
     assert.equal(await page.getByLabel("Your answer").isDisabled(),true);
     releaseGrade();
     await page.getByRole("heading",{name:"Correct",exact:true}).waitFor();
+    const lessonRequest = page.waitForRequest(req => req.url().endsWith("/api/study/tutor") && req.postDataJSON()?.task === "lesson");
     await page.getByRole("button",{name:"Walk me through it"}).click();
-    await page.getByText("Check the constant term first.").waitFor();
+    // The hint-tutor work is context for the full lesson, not a follow-up question.
+    const lessonBody = (await lessonRequest).postDataJSON();
+    assert.equal(lessonBody.work, "I subtracted 3x on the left side.");
+    assert.equal(lessonBody.followup, undefined);
+    await page.getByText("Start from your subtraction step.").waitFor();
     await page.locator("footer").getByRole("button",{name:"Next",exact:true}).click();
     await page.getByText("Question 2 of 2",{exact:true}).waitFor();
     await page.locator("footer").getByRole("button",{name:"Back",exact:true}).click();

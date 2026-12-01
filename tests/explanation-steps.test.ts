@@ -10,6 +10,9 @@ test("splits worked solutions into steps without breaking math", () => {
   assert.deepEqual(explanationSteps("The value is \\(3.5. \\) Done here."), ["The value is \\(3.5. \\) Done here."]);
   assert.deepEqual(explanationSteps("Use 2.5 as the rate. Then \\(y = 5\\)."), ["Use 2.5 as the rate.", "Then \\(y = 5\\)."]);
   assert.deepEqual(explanationSteps("One sentence"), ["One sentence"]);
+  assert.deepEqual(explanationSteps("Use the U.S. Census value. Then add 4."), ["Use the U.S. Census value.", "Then add 4."]);
+  assert.deepEqual(explanationSteps("Eliminate Choice A. B is too large. Solve for x. Then check."),
+    ["Eliminate Choice A. B is too large.", "Solve for x.", "Then check."]);
 });
 
 test("every bank explanation keeps its full text and balanced math", () => {

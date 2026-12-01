@@ -70,8 +70,13 @@ globalThis.fetch = async (input, init) => {
     );
     if (body.input[0].content.includes("teach by drawing")) {
       assert.match(body.input[0].content,/Correct answer:/);
-      const text = JSON.stringify({steps:[{say:"Check the constant term first.",marks:[],board:["x = 8"]}]});
-      return new Response("data: "+JSON.stringify({type:"response.completed",response:{output:[{content:[{type:"output_text",text}]}]}})+"\n\n");
+      const content = body.input[0].content;
+      // Earlier work is context for the full lesson, never a follow-up question.
+      const withWork = content.includes("Student’s earlier reasoning:") && !content.includes("Prior lesson shown to the student");
+      const text = JSON.stringify({steps:[{say:withWork ? "Start from your subtraction step." : "Check the constant term first.",marks:[],board:["x = 8"]}]});
+      // Hitting the output cap ends the stream as response.incomplete; the route must still return the text.
+      const type = content.includes("Cap this reply") ? "response.incomplete" : "response.completed";
+      return new Response("data: "+JSON.stringify({type,response:{output:[{content:[{type:"output_text",text}]}]}})+"\n\n");
     }
     if (body.input[0].content.includes("Give one short hint")) {
       assert.doesNotMatch(body.input[0].content, /"explanation":|"answer":/);

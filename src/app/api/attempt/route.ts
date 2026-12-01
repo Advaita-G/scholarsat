@@ -4,7 +4,8 @@ import { db } from "@/lib/db";
 import { bad, json, practiceRateLimited } from "@/lib/http";
 
 export async function POST(req: Request) {
-  const limited = practiceRateLimited(req);
+  const user = await getUser();
+  const limited = practiceRateLimited(req, user?.id);
   if (limited) return limited;
   const body = await req.json().catch(() => ({}));
   const q = BY_ID.get(String(body?.id ?? ""));
@@ -12,7 +13,6 @@ export async function POST(req: Request) {
   const response = String(body.response ?? "").slice(0, 20);
   if (!response) return bad("No answer given");
   const correct = isCorrect(q, response);
-  const user = await getUser();
   if (user) {
     const t = Number(body.timeMs);
     db.prepare("INSERT INTO attempts (user_id, question_id, response, correct, time_ms, source, created_at) VALUES (?, ?, ?, ?, ?, 'practice', ?)").run(

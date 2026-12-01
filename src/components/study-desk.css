@@ -48,7 +48,7 @@
 .pi-skills { width: 100%; margin-top: .5rem; border-collapse: collapse; }
 .pi-skills thead th { padding: .6rem 0; font-size: .85rem; font-weight: 520; color: var(--ink-2); text-align: left; border-bottom: 1px solid var(--line-strong); }
 .pi-skills tbody tr { border-bottom: 1px solid var(--line); transition: background-color 150ms ease; }
-.pi-skills tbody tr[data-on] { background: var(--red-50); }
+.pi-skills tbody tr[data-on] .pi-skill-name { color: var(--red); font-weight: 560; }
 .pi-skills th[scope=row] { min-width: 0; padding: 0; text-align: left; font-weight: inherit; }
 .pi-skills th[scope=row] button { display: flex; align-items: center; gap: .9rem; width: 100%; min-height: 4.5rem; padding: .8rem 1rem .8rem 0; text-align: left; color: var(--ink); font-size: 1.05rem; font-weight: 500; line-height: 1.35; }
 .pi-skill-name { flex: 1; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
@@ -181,6 +181,12 @@ html.dark .pi-selection { background: var(--ink); color: var(--canvas); }
 .desk-letter svg { width: 17px; height: 17px; stroke-width: 2.4; }
 .desk-choice-text { flex: 1; min-width: 0; font-size: 1.05rem; line-height: 1.45; }
 .desk-tag { flex: none; font-size: .875rem; font-weight: 560; }
+.desk-meta { flex: none; display: flex; align-items: baseline; gap: 1rem; }
+.desk-meta:empty { display: none; }
+.desk-crowd { min-width: 9ch; text-align: right; font-size: .875rem; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.desk-gridin-format { display: block; margin-top: .5rem; font-size: .875rem; color: var(--ink-2); }
+.desk-keys { display: none; margin-top: 1.25rem; font-size: .8125rem; color: var(--ink-2); }
+@media (hover: hover) and (pointer: fine) and (min-width: 900px) { .desk-keys { display: block; } }
 .desk-choice[data-state=selected] .desk-letter { background: var(--accent-fill); box-shadow: none; color: #fff; }
 .desk-choice[data-state=selected] .desk-choice-text { font-weight: 520; }
 .desk-choice[data-state=answer] .desk-letter { background: var(--ok-fill); box-shadow: none; color: #fff; }
@@ -285,6 +291,9 @@ html.dark .pi-selection { background: var(--ink); color: var(--canvas); }
 }
 @media (max-width: 680px) {
   .desk-scroll::before { flex: 0 0 0; }
+  .desk-choice label { flex-wrap: wrap; row-gap: .2rem; }
+  .desk-meta { flex-basis: 100%; padding-left: 3.1rem; gap: .75rem; }
+  .desk-crowd { min-width: 0; text-align: left; }
   .desk-bar { min-height: 3.25rem; gap: .35rem; }
   .desk-exit > span, .desk-ticks, .desk-track { display: none; }
   .desk-marks { font-size: .9rem; }

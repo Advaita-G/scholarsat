@@ -132,6 +132,7 @@ function PlainChoices({ q, selected, onSelect, struck, onStrike, reveal, disable
   q: PQ; selected: string; onSelect: (v: string) => void; struck?: Set<string>; onStrike?: (l: string) => void;
   reveal?: { answer: string | null; dist?: Record<string, number> } | null; disabled?: boolean;
 }) {
+  const total = reveal?.dist ? Object.values(reveal.dist).reduce((sum, x) => sum + x, 0) : 0;
   return (
     <fieldset className="desk-choices">
       <legend className="sr-only">Answer choices</legend>
@@ -148,8 +149,16 @@ function PlainChoices({ q, selected, onSelect, struck, onStrike, reveal, disable
               <span className="desk-letter" aria-hidden="true">{isAns ? <ICheck /> : wrongSel ? <IX /> : l}</span>
               <span className="sr-only">{l}.</span>
               <Rich text={c} className="desk-choice-text" />
-              {isAns && <span className="desk-tag">{isSel ? "Your answer, correct" : "Correct answer"}</span>}
-              {wrongSel && <span className="desk-tag">Your answer</span>}
+              {reveal && (
+                <span className="desk-meta">
+                  {reveal.dist && total > 0 && (() => {
+                    const pct = Math.round(((reveal.dist[l] ?? 0) / total) * 100);
+                    return <span className="desk-crowd"><span aria-hidden="true">{pct}% picked</span><span className="sr-only">{`${pct} percent of ${total} people chose ${l}.`}</span></span>;
+                  })()}
+                  {isAns && <span className="desk-tag">{isSel ? "Your answer, correct" : "Correct answer"}</span>}
+                  {wrongSel && <span className="desk-tag">Your answer</span>}
+                </span>
+              )}
             </label>
             {onStrike && !reveal && (
               <button type="button" className="desk-strike" onClick={() => onStrike(l)} aria-pressed={!!struck?.has(l)}
@@ -174,7 +183,7 @@ export function SprInput({ value, onChange, disabled, reveal, plain }: { value: 
             aria-describedby="spr-format" onChange={(e) => onChange(e.target.value.replace(/[^0-9./-]/g, ""))} />
           {reveal && (reveal.correct ? <><ICheck /><span className="sr-only">Correct</span></> : <><IX /><span className="sr-only">Incorrect</span></>)}
         </span>
-        <span id="spr-format" className="sr-only">Enter a whole number, decimal, or fraction. Negatives are allowed.</span>
+        <span id="spr-format" className="desk-gridin-format">Whole number, decimal, or fraction. Negatives allowed.</span>
       </div>
       {reveal && !reveal.correct && (
         <div className="desk-gridin-answer">

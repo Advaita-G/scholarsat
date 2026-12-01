@@ -80,6 +80,16 @@ test("local AI sign-in, browser isolation, consent failure, BYOK and completed i
       body:JSON.stringify({item:"m56bc0dd7", mode:"plan",task:"lesson",response:"8",followup:"Explain this step"}) });
     assert.equal(lesson.status,200);
     assert.match(JSON.parse((await lesson.json()).explanation).steps[0].say,/constant/);
+    const lessonWithWork = (work, followup) => fetch(origin+"/api/study/tutor", { method:"POST",
+      headers:{origin,"Content-Type":"application/json"},
+      body:JSON.stringify({item:"m56bc0dd7", mode:"key", key:"test-key", task:"lesson", response:"8", work, followup}) });
+    const worked = await lessonWithWork("I subtracted 3x on the left side.");
+    assert.equal(worked.status,200);
+    assert.match(JSON.parse((await worked.json()).explanation).steps[0].say,/subtraction step/);
+    const capped = await lessonWithWork(undefined, "Cap this reply");
+    assert.equal(capped.status,200);
+    assert.ok(JSON.parse((await capped.json()).explanation).steps.length);
+    assert.equal((await lessonWithWork("x".repeat(501))).status,400);
     const denied = await start();
     assert.equal(
       (
@@ -123,7 +133,7 @@ test("local AI sign-in, browser isolation, consent failure, BYOK and completed i
     });
     assert.equal((await tutor("plan", one.cookie)).status, 401);
 
-    await t.test("practice blocks declared AI crawlers and limits question reads and grading together", async () => {
+    await t.test("practice blocks declared AI crawlers and limits anonymous question reads and grading together per network", async () => {
       const question = origin + "/api/q/m56bc0dd7";
       const browser = { "x-forwarded-for": "192.0.2.10" };
       const crawler = { "user-agent": "Mozilla/5.0 (compatible; GPTBot/1.2)" };
@@ -141,7 +151,7 @@ test("local AI sign-in, browser isolation, consent failure, BYOK and completed i
       assert.equal(initial.status, 200);
       assert.match(initial.headers.get("cache-control"), /no-store/);
       assert.ok(!Object.hasOwn((await initial.json()).question, "answer"));
-      for (let i = 1; i < 120; i++) {
+      for (let i = 1; i < 600; i++) {
         const response = await fetch(question, { headers: browser });
         await response.arrayBuffer();
         assert.equal(response.status, 200);

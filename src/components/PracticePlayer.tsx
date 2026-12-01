@@ -21,6 +21,14 @@ type PQ = Omit<Question, "answer" | "explanation">;
 type Result = { correct: boolean; answer: string; explanation: string; saved: boolean; dist?: Record<string, number> };
 type Item = { id: string; difficulty: Difficulty };
 
+/** The practice limit answers 429 with a reason; show it instead of a general error. */
+class PracticeLimit extends Error {}
+async function throwIfLimited(response: Response) {
+  if (response.status !== 429) return;
+  const data = await response.json().catch(() => null);
+  throw new PracticeLimit(data?.error || "Too many practice requests. Wait a minute and try again.");
+}
+
 export function PracticePlayer({ items, signedIn, title, backHref = "/practice" }: { items: Item[]; signedIn: boolean; title: string; backHref?: string }) {
   const [idx, setIdx] = useState(0);
   const [q, setQ] = useState<PQ | null>(null);
@@ -68,13 +76,14 @@ export function PracticePlayer({ items, signedIn, title, backHref = "/practice" 
     setResult(saved?.result ?? null); setResp(saved?.response ?? ""); setStruck(new Set());
     try {
       const response = await fetch(`/api/q/${id}`,{signal});
+      await throwIfLimited(response);
       if (!response.ok) throw new Error();
       const data = await response.json();
       if (signal.aborted) return;
       setQ(data.question); setBookmarked(data.bookmarked);
       start.current = Date.now() - (saved?.elapsed ?? 0);
       setElapsed(saved?.elapsed ?? 0);
-    } catch { if (!signal.aborted) setLoadError("Could not load this question."); }
+    } catch (e) { if (!signal.aborted) setLoadError(e instanceof PracticeLimit ? e.message : "Could not load this question."); }
   },[items]);
 
   useEffect(() => {
@@ -95,12 +104,13 @@ export function PracticePlayer({ items, signedIn, title, backHref = "/practice" 
     const timeMs = Date.now()-start.current;
     try {
       const request = await fetch("/api/attempt", { method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id:q.id,response:resp,timeMs}) });
+      await throwIfLimited(request);
       if (!request.ok) throw new Error();
       const r:Result = await request.json();
       graded.current.set(q.id,{result:r,response:resp,elapsed:timeMs});
       setOutcomes(o=>({...o,[idx]:r.correct}));
       if (activeId.current===q.id) { setTutorOpen(null); setResult(r); setElapsed(timeMs); setLoadError(""); }
-    } catch { if(activeId.current===q.id) setLoadError("Could not check this answer. Try again."); }
+    } catch (e) { if(activeId.current===q.id) setLoadError(e instanceof PracticeLimit ? e.message : "Could not check this answer. Try again."); }
     finally { if(activeId.current===q.id) setBusy(false); }
   };
 
@@ -288,6 +298,7 @@ export function PracticePlayer({ items, signedIn, title, backHref = "/practice" 
                       onClick={() => { setUsedHint(true); setTutorOpen(q.id); }}><Owl size={28} /> Ask tutor <IArrowR /></button>
                   )}
                 </footer>
+                <p className="desk-keys">{q.type === "mcq" ? "A–D to choose · " : ""}Enter to check · ← → to move</p>
                 <aside className="desk-margin" tabIndex={-1} ref={coach} id="desk-tutor" aria-label="Question help">
                   {!result && usedHint && <div hidden={!helpOpen}><PracticeCoach q={q} onWork={setStudentWork} close={() => { setTutorOpen(null); requestAnimationFrame(() => helpButton.current?.focus()); }} /></div>}
                   {result && <TutorTray q={q} response={resp} answer={result.answer} explanation={result.explanation} correct={result.correct} studentWork={studentWork} />}

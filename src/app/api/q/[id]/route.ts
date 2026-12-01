@@ -4,12 +4,12 @@ import { db } from "@/lib/db";
 import { bad, practiceRateLimited } from "@/lib/http";
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const limited = practiceRateLimited(req);
+  const user = await getUser();
+  const limited = practiceRateLimited(req, user?.id);
   if (limited) return limited;
   const { id } = await params;
   const q = BY_ID.get(id);
   if (!q) return bad("Not found", 404);
-  const user = await getUser();
   let bookmarked = false;
   let last: { response: string; correct: number } | undefined;
   if (user) {

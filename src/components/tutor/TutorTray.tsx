@@ -99,7 +99,7 @@ function Tray({ q, response, answer, explanation, correct, studentWork }: TutorP
         if (viaStudy) {
           const r = await fetch("/api/study/tutor", {
             method:"POST", headers:{"Content-Type":"application/json"}, signal:ac.signal,
-            body:JSON.stringify({item:q.id, task:"lesson", response, followup:label || studentWork || undefined,
+            body:JSON.stringify({item:q.id, task:"lesson", response, followup:label || undefined, work:!label && studentWork ? studentWork.slice(0,500) : undefined,
               previous:label ? history.current.filter(m=>m.role==="assistant").at(-1)?.content.slice(0,8000) : undefined, mode,
               key:mode==="key" ? apiKey : undefined}),
           });

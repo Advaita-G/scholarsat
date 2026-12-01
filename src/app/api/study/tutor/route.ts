@@ -30,12 +30,15 @@ export async function POST(req: Request) {
   if ((annotated || hint) && body.followup !== undefined &&
       (typeof body.followup !== "string" || body.followup.length > 500))
     return bad("Enter a follow-up of up to 500 characters.");
+  if (annotated && body.work !== undefined && (typeof body.work !== "string" || body.work.length > 500))
+    return bad("Enter earlier work of up to 500 characters.");
   if (hint && body.previous !== undefined && (typeof body.previous !== "string" || body.previous.length > 2500))
     return bad("The hint history is too long.");
   if (annotated && (!q || typeof body.response !== "string" || body.response.length > 20 ||
       (body.previous !== undefined && (typeof body.previous !== "string" || body.previous.length > 8000))))
     return bad("Choose a completed exercise and a shorter follow-up.");
   const prompt = annotated && q ? TUTOR_DRAW_SYSTEM + "\n\n" + lessonRequest(q, body.response, q.answer, q.explanation, isCorrect(q, body.response)) +
+    (body.work?.trim() ? "\nStudent’s earlier reasoning: " + JSON.stringify(body.work.trim()) : "") +
     (body.followup ? "\nPrior lesson shown to the student: "+JSON.stringify(body.previous ?? "")+"\n\n" + followUpRequest(body.followup) : "")
     : hint ? questionHintPrompt(hint, body.followup?.trim(), body.previous)
     : "Explain this SAT exercise in under 90 words. Use the supplied answer and explanation. Show the decisive step in ordinary text without Markdown or LaTeX.\n" + JSON.stringify(lesson ?? q);
@@ -102,7 +105,8 @@ export async function POST(req: Request) {
     for (const line of stream.split(/\r?\n/)) {
       if (!line.startsWith("data: {")) continue;
       const event = JSON.parse(line.slice(6));
-      if (event.type === "response.completed") {
+      // A reply that reaches max_output_tokens ends as response.incomplete; keep the text it produced.
+      if (event.type === "response.completed" || event.type === "response.incomplete") {
         const explanation = (event.response?.output ?? [])
           .flatMap(
             (o: { content?: { type: string; text?: string }[] }) =>
