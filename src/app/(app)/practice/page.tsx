@@ -27,6 +27,6 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
   }
 
   return (
-    <PracticeFilters key={sp.section === "rw" ? "rw" : "math"} section={sp.section === "rw" ? "rw" : "math"} topic={sp.topic} workshop={workshop} skills={skills} />
+    <PracticeFilters key={sp.section === "rw" ? "rw" : "math"} section={sp.section === "rw" ? "rw" : "math"} topic={sp.topic} workshop={workshop} skills={skills} signedIn={!!user} />
   );
 }

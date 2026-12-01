@@ -77,13 +77,13 @@ async function run() {
     await page.getByRole("button",{name:"Checking…"}).waitFor();
     assert.equal(await page.getByLabel("Your answer").isDisabled(),true);
     releaseGrade();
-    await page.getByText("Correct! Nice work.").waitFor();
-    await page.getByRole("button",{name:"Annotated AI lesson"}).click();
+    await page.getByRole("heading",{name:"Correct",exact:true}).waitFor();
+    await page.getByRole("button",{name:"Walk me through it"}).click();
     await page.getByText("Check the constant term first.").waitFor();
     await page.locator("footer").getByRole("button",{name:"Next",exact:true}).click();
     await page.getByText("Question 2 of 2",{exact:true}).waitFor();
     await page.locator("footer").getByRole("button",{name:"Back",exact:true}).click();
-    await page.getByRole("button",{name:"Annotated AI lesson"}).waitFor();
+    await page.getByRole("button",{name:"Walk me through it"}).waitFor();
     assert.equal(await page.getByRole("region",{name:"Tutor",exact:true}).count(),0);
     assert.equal(lessonRequests,1);
     await page.goto("/tutor?connection=plan");

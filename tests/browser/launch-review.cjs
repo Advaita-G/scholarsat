@@ -65,7 +65,7 @@ async function run() {
     await page.goto("/practice/play?ids=m56bc0dd7,r5f0e707a");
     await page.getByLabel("Your answer").fill("8");
     await page.getByRole("button", { name: "Check", exact: true }).click();
-    await page.getByRole("button", { name: "Annotated AI lesson" }).click();
+    await page.getByRole("button", { name: "Walk me through it" }).click();
     const tray = page.getByRole("region", { name: "Tutor", exact: true });
     await tray.getByLabel("OpenAI API key", { exact: true }).fill("test-key");
     assert.equal(aiRequests, 3, "Typing a key must not send requests");

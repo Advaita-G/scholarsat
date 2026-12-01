@@ -12,8 +12,9 @@ import { Owl } from "./Owl";
 import { TeachButton } from "./tutor/TeachButton";
 import { setTutorOpen, useTutorOpenFor } from "@/lib/tutor-store";
 import { TutorTray } from "./tutor/TutorTray";
-import { Button, DiffBadge, EmptyState, LinkButton } from "./ui";
-import { IArrowL, IArrowR, IBookmark, ICalc, ICheckCircle, IFormula, IList, ISparkle, IStrike, IX, IXCircle } from "./icons";
+import { Button, EmptyState, LinkButton } from "./ui";
+import { IArrowL, IArrowR, IBookmark, ICalc, ICheckCircle, IFormula, IList, IStrike, IX, IXCircle } from "./icons";
+import { explanationSteps } from "@/lib/explanation-steps";
 
 type PQ = Omit<Question, "answer" | "explanation">;
 type Result = { correct: boolean; answer: string; explanation: string; saved: boolean; dist?: Record<string, number> };
@@ -40,6 +41,13 @@ export function PracticePlayer({ items, signedIn, title, backHref = "/practice" 
     if (openTutor && coach.current) coach.current.focus();
   }, [openTutor]);
   const [result, setResult] = useState<Result | null>(null);
+  const actions = useRef<HTMLElement>(null);
+  // After checking a long question, bring Next into view without moving the page when it is already visible.
+  useEffect(() => {
+    if (!result) return;
+    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    actions.current?.scrollIntoView({ block: "nearest", behavior: smooth ? "smooth" : "auto" });
+  }, [result]);
   const [outcomes, setOutcomes] = useState<Record<number, boolean>>({});
   const [busy, setBusy] = useState(false);
   const [elapsed, setElapsed] = useState(0);
@@ -166,26 +174,27 @@ export function PracticePlayer({ items, signedIn, title, backHref = "/practice" 
   const done = Object.keys(outcomes).length;
   const right = Object.values(outcomes).filter(Boolean).length;
 
+  const DIFF = { E: "Easy", M: "Medium", H: "Hard" } as const;
+  const steps = result ? explanationSteps(result.explanation) : [];
+  const helpOpen = !!q && openTutor === q.id;
+
   const list = (
-    <ul className="grid gap-1 p-3">
+    <ol className="desk-list">
       {items.slice(listPage*pageSize,(listPage+1)*pageSize).map((it, offset) => {
         const i = listPage*pageSize+offset;
         const o = outcomes[i];
-        const active = i === idx;
         return (
           <li key={it.id}>
-            <button onClick={() => go(i)} disabled={busy} aria-current={active ? "true" : undefined} className={`flex w-full items-center gap-3 border-b px-3 py-2 text-left transition-colors ${active ? "border-red-200 bg-red-50" : "border-transparent hover:bg-surface-2"}`}>
-              <span className={`w-9 text-[15px] tabular-nums ${active ? "font-medium text-red" : "text-ink-2"}`}>Q{i + 1}</span>
-              <DiffBadge d={it.difficulty} />
-              <span className="ml-auto">
-                {o === true && <ICheckCircle className="h-4 w-4 text-ok-500" />}
-                {o === false && <IXCircle className="h-4 w-4 text-bad" />}
-              </span>
+            <button onClick={() => go(i)} disabled={busy} aria-current={i === idx ? "true" : undefined} data-outcome={o === true ? "ok" : o === false ? "bad" : undefined}>
+              <span className="desk-list-num">Q{i + 1}</span>{" "}
+              <span>{DIFF[it.difficulty]}</span>
+              {o === true && <><ICheckCircle className="h-4 w-4" /><span className="sr-only">correct</span></>}
+              {o === false && <><IXCircle className="h-4 w-4" /><span className="sr-only">missed</span></>}
             </button>
           </li>
         );
       })}
-    </ul>
+    </ol>
   );
 
   return (
@@ -198,111 +207,102 @@ export function PracticePlayer({ items, signedIn, title, backHref = "/practice" 
       </dialog>
 
       <div className="desk-frame">
-        <header className="desk-header">
+        <header className="desk-bar">
           <Link href={backHref} prefetch={false} aria-label="Exit practice" className="desk-exit"><IArrowL /><span>Practice</span></Link>
           <h1>{title === "Practice session" && q ? q.domain : title}</h1>
-          <button className="desk-counter" onClick={() => menu.current?.showModal()} aria-label={`Show question list, question ${idx+1} of ${n}`}><IList /><span>Question {idx + 1} of {n}</span></button>
-        </header>
-        <div className="desk-progress" aria-hidden="true"><i style={{width: `${done/n*100}%`}} /></div>
-        {q && <div className="desk-tools">
-          <span className="desk-subject">{q.section === "math" ? "Math" : "Reading and Writing"}</span>
-          <span className="desk-clock" aria-label="Time on this question">{mm}:{String(ss).padStart(2, "0")}</span>
-          <div>
+          <button className="desk-marks" onClick={() => menu.current?.showModal()} aria-label={`Show question list, question ${idx+1} of ${n}`}>
+            {n <= 20
+              ? <span className="desk-ticks" aria-hidden="true">{items.map((it, i) => <i key={it.id} data-now={i === idx || undefined} data-state={outcomes[i] === true ? "ok" : outcomes[i] === false ? "bad" : undefined} />)}</span>
+              : <span className="desk-track" aria-hidden="true"><i style={{width: `${done/n*100}%`}} /></span>}
+            <span>Question {idx + 1} of {n}</span>
+          </button>
+          {q && <span className="desk-clock" aria-label="Time on this question">{mm}:{String(ss).padStart(2, "0")}</span>}
+          {q && <div className="desk-tools">
             {signedIn && <ToolButton icon={<IBookmark filled={bookmarked} className="h-5 w-5" />} label={bookmarked ? "Saved" : "Save"} onClick={toggleBookmark} active={bookmarked} disabled={savingBookmark} />}
-            {q?.type === "mcq" && <ToolButton icon={<IStrike className="h-5 w-5" />} label="Eliminate" onClick={() => setStrikeMode((s) => !s)} active={strikeMode} />}
-            {q?.section === "math" && (
+            {q.type === "mcq" && <ToolButton icon={<IStrike className="h-5 w-5" />} label="Eliminate" onClick={() => setStrikeMode((s) => !s)} active={strikeMode} />}
+            {q.section === "math" && (
               <>
                 <ToolButton icon={<IFormula className="h-5 w-5" />} label="Reference" onClick={() => setRefOpen((o) => !o)} active={refOpen} />
                 <ToolButton icon={<ICalc className="h-5 w-5" />} label="Calculator" href={DESMOS_URL} />
               </>
             )}
-          </div>
-        </div>}
+          </div>}
+        </header>
 
-        {/* Body */}
         {!q ? (
-          <div className="flex flex-1 items-center justify-center">{loadError ? <div role="alert"><p>{loadError}</p><Button onClick={()=>setRetry(x=>x+1)}>Try again</Button></div> : <Owl size={72} mood="loading" title="Loading question" />}</div>
+          <div className="desk-wait">{loadError ? <div role="alert" className="desk-wait-error"><p>{loadError}</p><Button onClick={()=>setRetry(x=>x+1)}>Try again</Button></div> : <Owl size={72} mood="loading" title="Loading question" />}</div>
         ) : (
           <div key={q.id} className="desk-scroll">
-            <div className="desk-layout" data-split={split} data-help={openTutor === q.id}>
-              <article className="desk-paper">
-                <header className="desk-question-heading"><span className="desk-folio" aria-hidden="true">{String(idx + 1).padStart(2, "0")}</span><span>{q.skill}</span><DiffBadge d={q.difficulty} /></header>
-                <div className="desk-exercise">
-                  <section className={split ? "desk-passage" : "desk-stem"} aria-label={split ? "Passage" : "Question"}>
-                    {split ? <Passage q={q} /> : <Rich text={q.stem} />}
-                  </section>
-                  <section aria-label="Answer" className="desk-answer">
-                    {split && <Rich text={q.stem} className="desk-stem" />}
-                    {q.type === "mcq" ? (
-                      <Choices
-                        q={q}
-                        selected={resp}
-                        onSelect={setResp}
-                        struck={struck}
-                        onStrike={
-                          strikeMode
-                            ? (l) =>
-                                setStruck((s) => {
-                                  const x = new Set(s);
-                                  if (x.has(l)) x.delete(l);
-                                  else x.add(l);
-                                  return x;
-                                })
-                            : undefined
-                        }
-                        reveal={result ? { answer: result.answer, dist: result.dist } : null}
-                        disabled={!!result || busy}
-                      />
-                    ) : (
-                      <SprInput value={resp} onChange={setResp} disabled={!!result || busy} reveal={result ? { answer: result.answer, correct: result.correct } : null} />
-                    )}
-
-                    {result && (
-                      <div className={`mt-5 border-t py-4 ${result.correct ? "border-ok-500" : "border-bad"}`} role="status">
-                        <div className="flex items-center gap-3">
-                          <Owl key={`${idx}-${result.correct}`} size={32} mood={result.correct ? "celebrate" : "sad"} />
-                          <p className={`text-[17px] font-medium ${result.correct ? "text-ok" : "text-bad"}`}>
-                            {result.correct ? "Correct! Nice work." : `Not quite. The answer is ${result.answer}.`}
-                          </p>
-                        </div>
-                        <div className="mt-3 text-[15px] text-ink"><Rich text={result.explanation} /></div>
-                        <div className="mt-4">
-                          <TeachButton qid={q.id} correct={result.correct} saved={result.saved} />
-                        </div>
-                        {!result.saved && (
-                          <p className="mt-3 text-xs text-muted">
-                            <Link href="/signup" className="font-medium text-red hover:underline">Create a free account</Link> to save progress and track weak spots.
-                          </p>
-                        )}
-                      </div>
-                    )}
-                    {loadError && <p role="alert" className="text-bad">{loadError}</p>}
-                    <footer className="desk-actions">
-                      {!result && <button type="button" className="desk-help-button" ref={helpButton}
-                        aria-expanded={openTutor === q.id} aria-controls="desk-tutor"
-                        onClick={() => { setUsedHint(true); setTutorOpen(openTutor === q.id ? null : q.id); }}>
-                        <ISparkle />{openTutor === q.id ? "Close tutor" : "Ask tutor"}
-                      </button>}
-                      <div className="desk-nav">
-                        {idx > 0 && <Button variant="ghost" onClick={prev} disabled={busy}><IArrowL className="h-4 w-4" /> Back</Button>}
-                        {result ? (
-                          idx < n - 1 ? (
-                            <Button onClick={next}>Next <IArrowR className="h-4 w-4" /></Button>
-                          ) : (
-                            <LinkButton href={backHref} variant="primary">Finish set</LinkButton>
-                          )
-                        ) : (
-                          <Button variant="primary" onClick={check} disabled={!resp || busy || !q}>{busy ? "Checking…" : "Check"}</Button>
-                        )}
-                      </div>
-                    </footer>
-                  </section>
+            <div className="desk-layout" data-split={split}>
+              {split && <section className="desk-passage" aria-label="Passage"><Passage q={q} /></section>}
+              <section className="desk-question" aria-label="Question">
+                <header className="desk-qhead">
+                  <span className="desk-num" aria-hidden="true">{idx + 1}</span>
+                  <span><b>{q.skill}</b><span>{DIFF[q.difficulty]}</span></span>
+                </header>
+                <Rich text={q.stem} className={`desk-stem${q.stem.length > 160 ? " desk-stem-long" : ""}`} />
+                <div className="desk-response">
+                  {q.type === "mcq" ? (
+                    <Choices
+                      plain
+                      q={q}
+                      selected={resp}
+                      onSelect={setResp}
+                      struck={struck}
+                      onStrike={strikeMode ? (l) => setStruck((s) => { const x = new Set(s); if (x.has(l)) x.delete(l); else x.add(l); return x; }) : undefined}
+                      reveal={result ? { answer: result.answer, dist: result.dist } : null}
+                      disabled={!!result || busy}
+                    />
+                  ) : (
+                    <SprInput plain value={resp} onChange={setResp} disabled={!!result || busy} reveal={result ? { answer: result.answer, correct: result.correct } : null} />
+                  )}
                 </div>
-              </article>
-              <section className="desk-side" tabIndex={-1} ref={coach} id="desk-tutor" aria-label="Question help" hidden={openTutor !== q.id}>
-                {usedHint && !result && <PracticeCoach q={q} onWork={setStudentWork} close={() => { setTutorOpen(null); helpButton.current?.focus(); }} />}
-                {result && <TutorTray q={q} response={resp} answer={result.answer} explanation={result.explanation} correct={result.correct} studentWork={studentWork} />}
+                {loadError && <p role="alert" className="desk-error">{loadError}</p>}
+                <footer className="desk-actions" ref={actions}>
+                  {idx > 0 && <Button variant="ghost" onClick={prev} disabled={busy}><IArrowL className="h-4 w-4" /> Back</Button>}
+                  {result ? (
+                    idx < n - 1 ? (
+                      <Button onClick={next}>Next <IArrowR className="h-4 w-4" /></Button>
+                    ) : (
+                      <LinkButton href={backHref} variant="primary">Finish set</LinkButton>
+                    )
+                  ) : (
+                    <Button variant="primary" onClick={check} disabled={!resp || busy || !q}>{busy ? "Checking…" : "Check"}</Button>
+                  )}
+                </footer>
               </section>
+
+              <aside className="desk-margin" tabIndex={-1} ref={coach} id="desk-tutor" aria-label="Question help">
+                {!result && !helpOpen && (
+                  <div className="desk-invite">
+                    <Owl size={52} />
+                    <div>
+                      <h2>Stuck on this one?</h2>
+                      <p>{q.section === "math" ? "Show the tutor a line of your work. It gives you a next step, not the answer." : "Tell the tutor what you think the text says. It points you to the clue, not the answer."}</p>
+                      <button type="button" className="desk-help-button" ref={helpButton} aria-expanded={false} aria-controls="desk-tutor"
+                        onClick={() => { setUsedHint(true); setTutorOpen(q.id); }}>Ask tutor <IArrowR /></button>
+                    </div>
+                  </div>
+                )}
+                {!result && usedHint && <div hidden={!helpOpen}><PracticeCoach q={q} onWork={setStudentWork} close={() => { setTutorOpen(null); requestAnimationFrame(() => helpButton.current?.focus()); }} /></div>}
+                {result && (
+                  <div className="desk-notes" role="status">
+                    <div className="desk-verdict" data-correct={result.correct}>
+                      <Owl key={`${idx}-${result.correct}`} size={52} mood={result.correct ? "celebrate" : "sad"} />
+                      <div>
+                        <h2>{result.correct ? "Correct" : "Not quite"}</h2>
+                        <p>{result.correct ? "Nice work. Here is the reasoning." : "Here is how to solve it."}<span className="sr-only">{` The answer is ${result.answer}.`}</span></p>
+                      </div>
+                    </div>
+                    {q.section === "math" && steps.length > 1
+                      ? <ol className="desk-steps">{steps.map((s, i) => <li key={i}><Rich text={s} /></li>)}</ol>
+                      : <Rich text={result.explanation} className="desk-explain" />}
+                    <TeachButton qid={q.id} correct={result.correct} saved={result.saved} />
+                    {!result.saved && <p className="desk-save"><Link href="/signup">Create a free account</Link> to keep your answers and see your weak spots.</p>}
+                  </div>
+                )}
+                {result && <TutorTray q={q} response={resp} answer={result.answer} explanation={result.explanation} correct={result.correct} studentWork={studentWork} />}
+              </aside>
             </div>
           </div>
         )}
