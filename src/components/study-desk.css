@@ -148,32 +148,28 @@ html.dark .pi-selection { background: var(--ink); color: var(--canvas); }
 .desk-wait { flex: 1; display: grid; place-items: center; }
 .desk-wait-error { display: grid; gap: 1rem; justify-items: center; }
 .desk-scroll { flex: 1; overflow: auto; min-height: 0; display: flex; flex-direction: column; }
-/* Short questions sit a little above the middle of the screen; long ones start at the top. */
+/* One column: a short question sits a little above the middle; a long one starts at the top. */
 .desk-scroll::before { content: ""; flex: 1 0 0; }
 .desk-scroll::after { content: ""; flex: 3 0 0; }
-.desk-layout {
-  display: grid; align-items: start; grid-template-columns: minmax(0, 1fr) minmax(18rem, 25rem);
-  column-gap: clamp(2.5rem, 5vw, 5.5rem); row-gap: 2.5rem;
-  width: min(100%, 80rem); margin-inline: auto; padding: clamp(2rem, 6vh, 4.5rem) clamp(1.25rem, 3.5vw, 3rem) clamp(3rem, 8vh, 5rem);
-}
-.desk-layout[data-split=true] { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); width: min(100%, 88rem); }
-.desk-layout[data-split=true] .desk-passage { grid-column: 1; grid-row: 1; }
-.desk-layout[data-split=true] .desk-question { grid-column: 2; grid-row: 1 / span 2; }
-.desk-layout[data-split=true] .desk-margin { grid-column: 1; grid-row: 2; padding-right: clamp(0rem, 2vw, 2rem); }
-.desk-passage, .desk-question, .desk-margin { min-width: 0; }
-.desk-passage { padding-right: clamp(0rem, 2vw, 2rem); border-right: 1px solid var(--line); }
-.desk-passage .qtext { font-size: 1.1rem; line-height: 1.7; }
+.desk-scroll:has(.desk-layout[data-split=true])::before, .desk-scroll:has(.desk-layout[data-split=true])::after { display: none; }
+.desk-layout { width: min(100%, 46rem); margin-inline: auto; padding: clamp(2rem, 6vh, 4.5rem) clamp(1.25rem, 3.5vw, 2rem) clamp(3rem, 8vh, 5rem); }
+/* Split: the passage owns the left column; the question and everything you do with it own the right. */
+.desk-layout[data-split=true] { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); width: min(100%, 86rem); padding: 0; }
+.desk-layout[data-split=true] > section { padding: clamp(2rem, 7vh, 4.5rem) clamp(1.5rem, 3.5vw, 3.25rem) clamp(3rem, 8vh, 5rem); }
+.desk-layout[data-split=true] .desk-question > * { max-width: 40rem; }
+.desk-passage, .desk-question { min-width: 0; }
+.desk-passage { border-right: 1px solid var(--line); }
+.desk-passage .qtext { max-width: 36rem; font-size: 1.125rem; line-height: 1.75; color: var(--ink); }
 
-.desk-qhead { display: flex; align-items: flex-end; gap: 1rem; margin-bottom: 1.25rem; }
-.desk-num { font: 480 clamp(3.25rem, 5.5vw, 4.75rem)/.82 var(--desk-display); font-stretch: 112%; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
-.desk-qhead > span:last-child { display: grid; gap: .1rem; padding-bottom: .1rem; font-size: .95rem; line-height: 1.35; color: var(--ink-2); }
-.desk-qhead b { font-weight: 520; color: var(--ink); }
-.desk-stem, .desk-stem.qtext { font-size: clamp(1.35rem, 2.3vw, 2.05rem); line-height: 1.45; letter-spacing: -.005em; max-width: 34ch; color: var(--ink); }
-.desk-stem.desk-stem-long { font-size: clamp(1.15rem, 1.6vw, 1.4rem); max-width: 46ch; line-height: 1.5; }
-.desk-layout[data-split=true] .desk-stem { font-size: clamp(1.15rem, 1.5vw, 1.35rem); max-width: none; }
-.desk-response { margin-top: 2rem; }
+/* Type: Mona Sans gives the question and the verdict presence; Inter carries reading and choices. */
+.desk-qhead { margin-bottom: .85rem; font-size: .9375rem; line-height: 1.4; color: var(--ink-2); }
+.desk-qhead b { font-weight: 560; color: var(--ink); }
+.desk-stem, .desk-stem.qtext { font-family: var(--desk-display); font-weight: 500; font-stretch: 104%; font-size: clamp(1.35rem, 2vw, 1.7rem); line-height: 1.36; letter-spacing: -.012em; max-width: 36ch; color: var(--ink); }
+.desk-layout[data-split=true] .desk-stem { font-size: clamp(1.2rem, 1.45vw, 1.4rem); max-width: none; }
+.desk-stem.desk-stem-long, .desk-layout[data-split=true] .desk-stem.desk-stem-long { font-family: var(--font-ui); font-weight: 450; font-stretch: 100%; font-size: 1.125rem; line-height: 1.65; letter-spacing: 0; max-width: 62ch; }
+.desk-response { margin-top: 1.75rem; }
 .desk-error { margin-top: 1rem; color: var(--bad); }
-.desk-actions { display: flex; align-items: center; justify-content: flex-start; flex-wrap: wrap; gap: .75rem; margin-top: 2.5rem; }
+.desk-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem 1rem; margin-top: 1.75rem; }
 
 /* Answer choices: rows on the page. The letter carries state; a word says it too. */
 .desk-choices { display: grid; border-top: 1px solid var(--line); }
@@ -215,27 +211,23 @@ html.dark .pi-selection { background: var(--ink); color: var(--canvas); }
 .desk-gridin-answer .desk-gridin-field { border-color: var(--ok-500); width: auto; min-width: 7rem; }
 .desk-gridin > div { flex: none; max-width: 100%; }
 
-/* Margin: help before checking, the worked answer after. */
-.desk-margin { display: grid; gap: 1.5rem; padding-left: clamp(1.5rem, 3vw, 2.75rem); border-left: 1px solid var(--line); overflow-wrap: anywhere; }
+/* Help and the worked answer sit under the choices, next to the action they lead to. */
+.desk-margin { margin-top: 1.5rem; overflow-wrap: anywhere; }
+.desk-margin:empty { display: none; }
 .desk-margin:focus { outline: none; }
-.desk-layout[data-split=true] .desk-margin { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); padding-top: 1.75rem; }
-.desk-invite { display: flex; gap: 1rem; align-items: flex-start; }
-.desk-invite h2, .desk-verdict h2 { font-family: var(--desk-display); font-stretch: 108%; letter-spacing: -.015em; font-weight: 520; line-height: 1.1; }
-.desk-invite h2 { font-size: 1.35rem; }
-.desk-invite p { margin-top: .4rem; color: var(--ink-2); line-height: 1.5; }
-.desk-help-button, .desk-teach-button { display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; margin-top: .35rem; color: var(--red); font-weight: 580; }
-.desk-help-button svg, .desk-teach-button svg { width: 17px; height: 17px; transition: transform 160ms var(--ease-out); }
-.desk-notes { display: grid; gap: 1.4rem; }
-.desk-verdict { display: flex; align-items: center; gap: 1rem; }
-.desk-verdict h2 { font-size: clamp(1.9rem, 2.6vw, 2.4rem); }
+.desk-help-button, .desk-teach-button { display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; color: var(--red); font-weight: 580; }
+.desk-help-button { margin-left: auto; }
+.desk-help-button > svg:last-child, .desk-teach-button svg { width: 17px; height: 17px; transition: transform 160ms var(--ease-out); }
+.desk-notes { display: grid; gap: 1.1rem; margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+.desk-verdict { display: flex; align-items: center; gap: .75rem; }
+.desk-verdict h2 { font-family: var(--desk-display); font-stretch: 106%; font-weight: 560; font-size: clamp(1.6rem, 2vw, 1.9rem); line-height: 1.1; letter-spacing: -.015em; }
 .desk-verdict[data-correct=true] h2 { color: var(--ok); }
 .desk-verdict[data-correct=false] h2 { color: var(--bad); }
-.desk-verdict p { margin-top: .3rem; color: var(--ink); }
-.desk-steps { display: grid; gap: 1.1rem; counter-reset: step; }
-.desk-steps li { display: grid; grid-template-columns: 1.9rem minmax(0, 1fr); gap: .6rem; counter-increment: step; font-size: 1.05rem; line-height: 1.55; }
-.desk-steps li::before { content: counter(step); font: 520 1.35rem/1.15 var(--desk-display); font-stretch: 110%; color: var(--red); }
-.desk-explain { font-size: 1.05rem; line-height: 1.6; }
-.desk-teach { display: grid; gap: .75rem; }
+.desk-steps { display: grid; gap: 1rem; counter-reset: step; }
+.desk-steps li { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); gap: .6rem; counter-increment: step; font-size: 1.0625rem; line-height: 1.6; }
+.desk-steps li::before { content: counter(step); font: 560 1.2rem/1.35 var(--desk-display); font-stretch: 106%; color: var(--red); }
+.desk-explain { font-size: 1.0625rem; line-height: 1.65; max-width: 62ch; }
+.desk-teach { display: grid; gap: .75rem; margin-left: auto; }
 .desk-teach-button { justify-self: start; margin: 0; }
 .desk-save { color: var(--ink-2); line-height: 1.5; }
 .desk-save a { color: var(--red); font-weight: 560; }
@@ -284,14 +276,15 @@ html.dark .pi-selection { background: var(--ink); color: var(--canvas); }
 @keyframes desk-arrive { from { opacity: 0; transform: translateY(6px); } }
 
 @media (max-width: 899px) {
-  .desk-layout, .desk-layout[data-split=true] { grid-template-columns: minmax(0, 1fr); row-gap: 2rem; padding-top: 1.5rem; }
-  .desk-layout[data-split=true] :is(.desk-passage, .desk-question, .desk-margin) { grid-column: auto; grid-row: auto; }
-  .desk-layout[data-split=true] .desk-margin { padding-right: 0; }
-  .desk-passage { padding-right: 0; border-right: 0; padding-bottom: 1.5rem; border-bottom: 1px solid var(--line); }
-  .desk-margin { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); padding-top: 1.75rem; }
+  .desk-layout[data-split=true] { flex: none; grid-template-columns: minmax(0, 1fr); width: min(100%, 46rem); }
+  .desk-layout[data-split=true] > section { padding: 1.5rem clamp(1.25rem, 4vw, 2rem) 0; }
+  .desk-layout[data-split=true] > .desk-passage { border-right: 0; padding-bottom: 1.5rem; border-bottom: 1px solid var(--line); }
+  .desk-layout[data-split=true] > .desk-question { padding-bottom: 3rem; }
+  .desk-layout { padding-top: 1.5rem; }
   .desk-ticks i { width: 9px; }
 }
 @media (max-width: 680px) {
+  .desk-scroll::before { flex: 0 0 0; }
   .desk-bar { min-height: 3.25rem; gap: .35rem; }
   .desk-exit > span, .desk-ticks, .desk-track { display: none; }
   .desk-marks { font-size: .9rem; }

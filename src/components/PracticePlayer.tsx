@@ -9,6 +9,7 @@ import { Choices, Passage, SprInput } from "./QuestionBody";
 import { DESMOS_URL, ReferenceSheet, ToolButton } from "./MathTools";
 import { Rich } from "./Rich";
 import { Owl } from "./Owl";
+import { MissReason } from "./MissReason";
 import { TeachButton } from "./tutor/TeachButton";
 import { setTutorOpen, useTutorOpenFor } from "@/lib/tutor-store";
 import { TutorTray } from "./tutor/TutorTray";
@@ -236,10 +237,7 @@ export function PracticePlayer({ items, signedIn, title, backHref = "/practice" 
             <div className="desk-layout" data-split={split}>
               {split && <section className="desk-passage" aria-label="Passage"><Passage q={q} /></section>}
               <section className="desk-question" aria-label="Question">
-                <header className="desk-qhead">
-                  <span className="desk-num" aria-hidden="true">{idx + 1}</span>
-                  <span><b>{q.skill}</b><span>{DIFF[q.difficulty]}</span></span>
-                </header>
+                <p className="desk-qhead"><b>{q.skill}</b> · <span>{DIFF[q.difficulty]}</span></p>
                 <Rich text={q.stem} className={`desk-stem${q.stem.length > 160 ? " desk-stem-long" : ""}`} />
                 <div className="desk-response">
                   {q.type === "mcq" ? (
@@ -258,6 +256,20 @@ export function PracticePlayer({ items, signedIn, title, backHref = "/practice" 
                   )}
                 </div>
                 {loadError && <p role="alert" className="desk-error">{loadError}</p>}
+                {result && (
+                  <div className="desk-notes" role="status">
+                    <div className="desk-verdict" data-correct={result.correct}>
+                      <Owl key={`${idx}-${result.correct}`} size={44} mood={result.correct ? "celebrate" : "sad"} />
+                      <h2>{result.correct ? "Correct" : "Not quite"}</h2>
+                      <p className="sr-only">{`The answer is ${result.answer}.`}</p>
+                    </div>
+                    {q.section === "math" && steps.length > 1
+                      ? <ol className="desk-steps">{steps.map((s, i) => <li key={i}><Rich text={s} /></li>)}</ol>
+                      : <Rich text={result.explanation} className="desk-explain" />}
+                    {!result.correct && result.saved && <MissReason key={q.id} qid={q.id} />}
+                    {!result.saved && <p className="desk-save"><Link href="/signup">Create a free account</Link> to keep your answers and see your weak spots.</p>}
+                  </div>
+                )}
                 <footer className="desk-actions" ref={actions}>
                   {idx > 0 && <Button variant="ghost" onClick={prev} disabled={busy}><IArrowL className="h-4 w-4" /> Back</Button>}
                   {result ? (
@@ -269,40 +281,18 @@ export function PracticePlayer({ items, signedIn, title, backHref = "/practice" 
                   ) : (
                     <Button variant="primary" onClick={check} disabled={!resp || busy || !q}>{busy ? "Checking…" : "Check"}</Button>
                   )}
+                  {result && <TeachButton qid={q.id} correct={result.correct} />}
+                  {!result && !helpOpen && (
+                    <button type="button" className="desk-help-button" ref={helpButton} aria-expanded={false} aria-controls="desk-tutor"
+                      title={q.section === "math" ? "Show the tutor a line of your work. It gives you a next step, not the answer." : "Tell the tutor what you think the text says. It points you to the clue, not the answer."}
+                      onClick={() => { setUsedHint(true); setTutorOpen(q.id); }}><Owl size={28} /> Ask tutor <IArrowR /></button>
+                  )}
                 </footer>
+                <aside className="desk-margin" tabIndex={-1} ref={coach} id="desk-tutor" aria-label="Question help">
+                  {!result && usedHint && <div hidden={!helpOpen}><PracticeCoach q={q} onWork={setStudentWork} close={() => { setTutorOpen(null); requestAnimationFrame(() => helpButton.current?.focus()); }} /></div>}
+                  {result && <TutorTray q={q} response={resp} answer={result.answer} explanation={result.explanation} correct={result.correct} studentWork={studentWork} />}
+                </aside>
               </section>
-
-              <aside className="desk-margin" tabIndex={-1} ref={coach} id="desk-tutor" aria-label="Question help">
-                {!result && !helpOpen && (
-                  <div className="desk-invite">
-                    <Owl size={52} />
-                    <div>
-                      <h2>Stuck on this one?</h2>
-                      <p>{q.section === "math" ? "Show the tutor a line of your work. It gives you a next step, not the answer." : "Tell the tutor what you think the text says. It points you to the clue, not the answer."}</p>
-                      <button type="button" className="desk-help-button" ref={helpButton} aria-expanded={false} aria-controls="desk-tutor"
-                        onClick={() => { setUsedHint(true); setTutorOpen(q.id); }}>Ask tutor <IArrowR /></button>
-                    </div>
-                  </div>
-                )}
-                {!result && usedHint && <div hidden={!helpOpen}><PracticeCoach q={q} onWork={setStudentWork} close={() => { setTutorOpen(null); requestAnimationFrame(() => helpButton.current?.focus()); }} /></div>}
-                {result && (
-                  <div className="desk-notes" role="status">
-                    <div className="desk-verdict" data-correct={result.correct}>
-                      <Owl key={`${idx}-${result.correct}`} size={52} mood={result.correct ? "celebrate" : "sad"} />
-                      <div>
-                        <h2>{result.correct ? "Correct" : "Not quite"}</h2>
-                        <p>{result.correct ? "Nice work. Here is the reasoning." : "Here is how to solve it."}<span className="sr-only">{` The answer is ${result.answer}.`}</span></p>
-                      </div>
-                    </div>
-                    {q.section === "math" && steps.length > 1
-                      ? <ol className="desk-steps">{steps.map((s, i) => <li key={i}><Rich text={s} /></li>)}</ol>
-                      : <Rich text={result.explanation} className="desk-explain" />}
-                    <TeachButton qid={q.id} correct={result.correct} saved={result.saved} />
-                    {!result.saved && <p className="desk-save"><Link href="/signup">Create a free account</Link> to keep your answers and see your weak spots.</p>}
-                  </div>
-                )}
-                {result && <TutorTray q={q} response={resp} answer={result.answer} explanation={result.explanation} correct={result.correct} studentWork={studentWork} />}
-              </aside>
             </div>
           </div>
         )}
