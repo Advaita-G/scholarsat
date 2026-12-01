@@ -54,18 +54,18 @@ export function PracticeFilters({
       <header className="practice-heading">
         <div><h1>Practice</h1><p>{(subjectCount("math")+subjectCount("rw")).toLocaleString("en-US")} questions across {Object.keys(skills).length} skills.</p></div>
         <div className="practice-header-actions"><button className="quick-practice" onClick={()=>go({domain:active.domain})}>Start {limit==="0" ? count(active.skills).toLocaleString("en-US") : limit} questions <IArrowR /></button>
-        <Link className="tutor-invite" href="/tutor"><ISparkle /> AI tutor <IArrowR /></Link></div>
+        <Link className="tutor-invite" href="/tutor" prefetch={false}><ISparkle /> AI tutor <IArrowR /></Link></div>
       </header>
       <nav className="subject-switch" aria-label="Practice subject">
-        {(["math", "rw"] as const).map(sec => <Link key={sec} href={catalog(sec)} scroll={false} aria-current={section === sec ? "page" : undefined}>
+        {(["math", "rw"] as const).map(sec => <Link key={sec} href={catalog(sec)} prefetch={false} scroll={false} aria-current={section === sec ? "page" : undefined}>
           {sec === "math" ? <ICalc /> : <IBook />} <span>{SECTION_LABEL[sec]}</span>
           <small>{subjectCount(sec).toLocaleString("en-US")} questions</small>
         </Link>)}
       </nav>
       <div className="practice-controls">
         <nav aria-label="Question collection" className="collection-switch">
-          <Link scroll={false} aria-current={!workshop ? "page" : undefined} href={catalog(section,active.domain,false)}>Full library</Link>
-          <Link scroll={false} aria-current={workshop ? "page" : undefined} href={catalog(section,active.domain,true)}>New questions</Link>
+          <Link scroll={false} prefetch={false} aria-current={!workshop ? "page" : undefined} href={catalog(section,active.domain,false)}>Full library</Link>
+          <Link scroll={false} prefetch={false} aria-current={workshop ? "page" : undefined} href={catalog(section,active.domain,true)}>New questions</Link>
         </nav>
         <label className="session-size">Set length <select value={limit} onChange={e=>setLimit(e.target.value)}>
           <option value="10">10 questions</option><option value="20">20 questions</option><option value="0">All questions</option>
@@ -76,7 +76,7 @@ export function PracticeFilters({
           <label className="compact-topic">Topic<select value={active.domain} onChange={e=>router.push(catalog(section,e.target.value),{scroll:false})}>
             {domains.map(group=><option key={group.domain}>{group.domain}</option>)}
           </select></label>
-          {domains.map(group => <Link key={group.domain} scroll={false} href={catalog(section,group.domain)}
+          {domains.map(group => <Link key={group.domain} scroll={false} prefetch={false} href={catalog(section,group.domain)}
             aria-current={group === active ? "true" : undefined}><span>{group.domain}</span><IChevR /></Link>)}
 
         </nav>

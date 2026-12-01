@@ -1,9 +1,11 @@
 import { BY_ID, isCorrect } from "@/lib/bank";
 import { getUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { bad, json } from "@/lib/http";
+import { bad, json, practiceRateLimited } from "@/lib/http";
 
 export async function POST(req: Request) {
+  const limited = practiceRateLimited(req);
+  if (limited) return limited;
   const body = await req.json().catch(() => ({}));
   const q = BY_ID.get(String(body?.id ?? ""));
   if (!q) return bad("Unknown question", 404);

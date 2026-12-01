@@ -41,8 +41,9 @@ export function explainQuestionPrompt(q: Explainable, response: string, answer: 
 
 /** A hint uses only the public question and stops before the answer. */
 export function questionHintPrompt(q: Explainable): string {
-  return "Give one short hint for a first step. Do not identify a choice or give the answer.\n" +
-    JSON.stringify({ stem: q.stem, passage: q.passage, passage2: q.passage2, table: q.table, choices: q.choices });
+  return "Give one short hint that helps the student take the first step. Point to a relevant clue or method. " +
+    "Do not give the result, name or quote an answer choice, or eliminate choices. Return plain text without Markdown or LaTeX.\n" +
+    JSON.stringify({ section: q.section, skill: q.skill, stem: q.stem, passage: q.passage, passage2: q.passage2, table: q.table, choices: q.choices });
 }
 
 /** A memory aid for one vocabulary word. */

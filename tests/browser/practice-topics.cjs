@@ -9,7 +9,13 @@ const verify = async () => {
     const page = await browser.newPage({ baseURL: origin });
     const errors = [];
     page.on("pageerror", e => errors.push(e.message));
-    await page.goto("/practice");
+    await page.goto("/practice", { waitUntil: "networkidle" });
+    const prefetchedPages = await page.evaluate(() => performance.getEntriesByType("resource")
+      .map(resource => new URL(resource.name))
+      .filter(url => url.searchParams.has("_rsc"))
+      .map(url => url.pathname));
+    assert.ok(!prefetchedPages.some(path => ["/practice", "/tutor", "/dashboard", "/tests", "/vocab", "/resources"].includes(path)),
+      `Practice fetched unopened pages: ${prefetchedPages.join(", ")}`);
     await page.getByRole("heading", { name: "Algebra", exact: true }).waitFor();
     await page.keyboard.press("Tab");
     assert.equal(await page.locator(":focus").innerText(), "Skip to practice");

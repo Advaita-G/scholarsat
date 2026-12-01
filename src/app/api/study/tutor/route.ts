@@ -1,5 +1,6 @@
 import { followUpRequest, lessonRequest, TUTOR_DRAW_SYSTEM } from "@/lib/tutor-lesson";
-import { BY_ID, isCorrect, toPublic } from "@/lib/bank";
+import { BY_ID, isCorrect } from "@/lib/bank";
+import { questionHintPrompt } from "@/lib/ai-prompts";
 import { lessons } from "@/data/context-lessons";
 import { bad, json, rateLimit, clientIp } from "@/lib/http";
 import { planToken, resource } from "@/lib/study-connect";
@@ -29,12 +30,11 @@ export async function POST(req: Request) {
       (body.followup !== undefined && (typeof body.followup !== "string" || body.followup.length > 500)) ||
       (body.previous !== undefined && (typeof body.previous !== "string" || body.previous.length > 8000))))
     return bad("Choose a completed exercise and a shorter follow-up.");
-  const hint = body.task === "hint" && !!q;
-  const instruction = hint
-    ? "Give one short hint for the first step. Do not solve the problem, name an answer choice, or give the final value or word. Address the student directly in plain text."
-    : "Explain this SAT exercise in under 90 words. Use the supplied answer and explanation. Show the decisive step in plain text.";
+  const hint = body.task === "hint" && q;
   const prompt = annotated && q ? TUTOR_DRAW_SYSTEM + "\n\n" + lessonRequest(q, body.response, q.answer, q.explanation, isCorrect(q, body.response)) +
-    (body.followup ? "\nPrior lesson shown to the student: "+JSON.stringify(body.previous ?? "")+"\n\n" + followUpRequest(body.followup) : "") : instruction + " Use ordinary text: write x and 2x, without Markdown, dollar signs, or LaTeX.\n" + JSON.stringify(hint && q ? toPublic(q) : lesson ?? q);
+    (body.followup ? "\nPrior lesson shown to the student: "+JSON.stringify(body.previous ?? "")+"\n\n" + followUpRequest(body.followup) : "")
+    : hint ? questionHintPrompt(hint)
+    : "Explain this SAT exercise in under 90 words. Use the supplied answer and explanation. Show the decisive step in ordinary text without Markdown or LaTeX.\n" + JSON.stringify(lesson ?? q);
 
   const key = body.mode === "key" ? body.key : await planToken();
   if (
@@ -49,7 +49,7 @@ export async function POST(req: Request) {
       const catalog = await fetch(resource + "/models", {
         cache: "no-store",
         headers: { Authorization: "Bearer " + key },
-        signal: AbortSignal.timeout(10000),
+        signal: AbortSignal.any([req.signal, AbortSignal.timeout(10_000)]),
       });
       if (!catalog.ok)
         return bad(
@@ -76,6 +76,7 @@ export async function POST(req: Request) {
       },
       body: JSON.stringify({
         model,
+        max_output_tokens: body.mode === "key" ? (annotated ? 3500 : hint ? 300 : 600) : undefined,
         store: false,
         stream: true,
         input: [
