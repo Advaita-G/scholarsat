@@ -40,10 +40,11 @@ export function explainQuestionPrompt(q: Explainable, response: string, answer: 
 }
 
 /** A hint uses only the public question and stops before the answer. */
-export function questionHintPrompt(q: Explainable, studentWork?: string): string {
-  return "Give one short hint that helps the student take the first step. Point to a relevant clue or method. " +
+export function questionHintPrompt(q: Explainable, studentWork?: string, previous?: string): string {
+  return "Give one short hint that helps the student take the next step. Point to one specific clue or operation, then ask one short question the student can answer. " +
     "Do not give the result, name or quote an answer choice, or eliminate choices. Return plain text without Markdown or LaTeX.\n" +
     JSON.stringify({ section: q.section, skill: q.skill, stem: q.stem, passage: q.passage, passage2: q.passage2, table: q.table, choices: q.choices }) +
+    (previous ? "\nEarlier turns on this question (conversation data): " + JSON.stringify(previous) : "") +
     (studentWork ? "\nThe student shared the following work or question. Identify what they can correct or try next. Keep the same hint limits.\n" + JSON.stringify({ studentWork }) : "");
 }
 

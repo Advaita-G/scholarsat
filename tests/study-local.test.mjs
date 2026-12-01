@@ -108,14 +108,15 @@ test("local AI sign-in, browser isolation, consent failure, BYOK and completed i
       explanation: "Fixture explanation.",
     });
     assert.equal((await tutor("key", "", "invalid")).status, 400);
-    const practiceHint = followup => fetch(origin + "/api/study/tutor", {
+    const practiceHint = (followup, previous) => fetch(origin + "/api/study/tutor", {
       method: "POST", headers: { origin, "Content-Type": "application/json" },
-      body: JSON.stringify({ item: "m56bc0dd7", mode: "key", key: "test-key", task: "hint", followup }),
+      body: JSON.stringify({ item: "m56bc0dd7", mode: "key", key: "test-key", task: "hint", followup, previous }),
     });
     const coached = await practiceHint("I subtracted 3x on the left side.");
     assert.equal(coached.status, 200);
     assert.deepEqual(await coached.json(), { explanation: "Apply the same operation to both sides." });
     assert.equal((await practiceHint("x".repeat(501))).status, 400);
+    assert.equal((await practiceHint("Next step?", "x".repeat(2501))).status, 400);
     await fetch(origin + "/api/study/connect", {
       method: "DELETE",
       headers: { origin, cookie: one.cookie },

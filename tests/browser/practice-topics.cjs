@@ -47,9 +47,10 @@ const verify = async () => {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), String(width));
       assert.equal(await page.getByRole("link", {name:"Resources",exact:true}).count(), width >= 1024 ? 1 : 0);
     }
+    await page.getByRole("button", {name:"Select multiple skills"}).click();
     await page.locator(".skill-select").first().click();
     await page.getByRole("button", {name:"Practice selected"}).click();
-    await page.locator(".practice-player .tutor summary").waitFor();
+    await page.getByRole("button", {name:"Ask tutor",exact:true}).waitFor();
     await page.getByRole("link", {name:"Exit practice"}).click();
     await page.getByRole("heading", {name:"Standard English Conventions",exact:true}).waitFor();
     await page.getByRole("link", {name:"New questions",exact:true}).click();
@@ -57,6 +58,7 @@ const verify = async () => {
     await page.getByLabel("Set length").selectOption("0");
     await page.locator("button.skill-start").first().click();
     await page.getByText("Question 1 of 200", {exact:true}).waitFor();
+    await page.getByRole("button",{name:/Show question list/}).click();
     await page.getByRole("button",{name:"Next page of questions"}).click();
     await page.getByRole("button",{name:/Q25 /}).click();
     await page.getByText("Question 25 of 200",{exact:true}).waitFor();

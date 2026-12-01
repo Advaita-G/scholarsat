@@ -29,6 +29,7 @@ export type TutorProps = {
   answer: string;
   explanation: string;
   correct: boolean;
+  studentWork?: string;
 };
 
 type Turn = { key: number; label: string; status: "loading" | "done" | "error"; steps: Step[]; error: string };
@@ -42,7 +43,7 @@ export function TutorTray(props: TutorProps) {
   return open ? <Tray {...props} /> : null;
 }
 
-function Tray({ q, response, answer, explanation, correct }: TutorProps) {
+function Tray({ q, response, answer, explanation, correct, studentWork }: TutorProps) {
   const cfg = useAiConfig();
   const { mode, key: apiKey, plan, refreshPlan } = useTutorConnection();
   const viaStudy = mode !== "provider";
@@ -98,7 +99,7 @@ function Tray({ q, response, answer, explanation, correct }: TutorProps) {
         if (viaStudy) {
           const r = await fetch("/api/study/tutor", {
             method:"POST", headers:{"Content-Type":"application/json"}, signal:ac.signal,
-            body:JSON.stringify({item:q.id, task:"lesson", response, followup:label || undefined,
+            body:JSON.stringify({item:q.id, task:"lesson", response, followup:label || studentWork || undefined,
               previous:label ? history.current.filter(m=>m.role==="assistant").at(-1)?.content.slice(0,8000) : undefined, mode,
               key:mode==="key" ? apiKey : undefined}),
           });
@@ -128,12 +129,12 @@ function Tray({ q, response, answer, explanation, correct }: TutorProps) {
         setTurn((t) => ({ key, label, status: "error", steps: t && t.key === key ? t.steps : [], error: msg }));
       }
     },
-    [ctx, viaStudy, q.id, response, mode, apiKey, refreshPlan],
+    [ctx, viaStudy, q.id, response, mode, apiKey, refreshPlan, studentWork],
   );
 
   const start = useRef(() => {});
   useEffect(() => {
-    start.current = () => void ask("", lessonRequest(q, response, answer, explanation, correct));
+    start.current = () => void ask("", lessonRequest(q, response, answer, explanation, correct) + (studentWork ? "\nStudent’s earlier reasoning: " + JSON.stringify(studentWork) : ""));
   });
 
   // Teach as soon as the tutor opens (or as soon as the student finishes connecting an AI account).

@@ -1,0 +1,111 @@
+/* Practice directory */
+.practice-index { max-width: 80rem; margin-inline: auto; }
+.practice-index .practice-heading { align-items: baseline; justify-content: start; gap: 1rem; }
+.practice-index .practice-heading h1 { font-size: clamp(2rem, 3.2vw, 3rem); line-height: 1.15; font-weight: 550; }
+.practice-index .practice-heading > span { color: var(--ink-2); }
+.practice-index .subject-switch { gap: clamp(1rem, 4vw, 3rem); }
+.practice-index .subject-switch a { font-weight: 550; }
+.practice-index .practice-controls { gap: 1rem; }
+.practice-index .collection-switch { border: 0; padding: 0; background: transparent; gap: 1.2rem; }
+.practice-index .collection-switch a { padding: 0; border: 0; background: transparent; box-shadow: none; }
+.practice-index .collection-switch a[aria-current] { text-decoration: underline; text-underline-offset: 5px; }
+.practice-index .practice-spread { margin-top: clamp(1.5rem, 3vw, 2.75rem); }
+.practice-index :is(.topic-index, .skill-domain) { background: transparent; border: 0; padding: 0; box-shadow: none; border-radius: 0; }
+.practice-index .topic-index h2 { margin: 0 0 .75rem; }
+.practice-index .topic-index > a { border: 0; padding: .55rem .85rem; border-inline-start: 2px solid transparent; background: transparent; }
+.practice-index .topic-index > a[aria-current] { border-color: currentColor; }
+.practice-index .skill-domain { min-width: 0; }
+.practice-index .skill-domain header { gap: .7rem; align-items: center; }
+.practice-index .skill-domain h2 { font-size: clamp(1.45rem, 2.2vw, 2.1rem); }
+.practice-index .skill-select { padding-block: 1rem; }
+.practice-index .skill-select small { font-size: .875rem; }
+.practice-index .desk-skill {
+  width: 100%; justify-content: flex-start; text-align: left; padding: .95rem 0;
+  font-size: 1.04rem; font-weight: 500; line-height: 1.4; white-space: normal; color: var(--ink);
+}
+.practice-index .desk-skill > svg { display: block; margin-left: auto; color: var(--red); }
+.desk-skill small { display: block; margin-top: .2rem; font-weight: 400; }
+.desk-list-tools { display: flex; justify-content: space-between; gap: .75rem; }
+.desk-list-tools button { min-height: 44px; font-size: .9rem; color: var(--ink-2); }
+@media (hover: hover) {
+  .practice-index .desk-skill:hover, .desk-list-tools button:hover { color: var(--red); }
+}
+.practice-index .compact-topic { border-bottom: 1px solid var(--line-strong); }
+.practice-index .practice-selection { border-radius: 8px; }
+
+/* The session toolbar stays in place. Question, answer, and help share one scroll area. */
+.desk-frame { display: flex; flex-flow: column; width: 100%; min-width: 0; }
+.desk-header, .desk-tools { display: flex; align-items: center; gap: 1rem; padding-inline: clamp(1rem, 4vw, 4rem); }
+.desk-header { min-height: 3.8rem; flex-shrink: 0; }
+.desk-header h1 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1rem; font-weight: 500; }
+.desk-exit, .desk-counter, .desk-help-button { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; font-weight: 550; }
+.desk-exit { color: var(--red); }
+.desk-counter { margin-left: auto; }
+.desk-header svg, .desk-help-button svg, .desk-menu header svg, .desk-coach header button svg { width: 18px; height: 18px; }
+.desk-progress { flex: none; height: 3px; background: var(--line); }
+.desk-progress i { display: block; height: 100%; background: var(--accent-fill); }
+.desk-tools { min-height: 3.5rem; flex-wrap: wrap; gap: .65rem; }
+.desk-tools > div { display: flex; gap: .15rem; align-items: center; margin-left: auto; }
+.desk-tools :is(button, a) { flex-direction: row; gap: .4rem; min-height: 44px; color: var(--ink-2); font-size: .875rem; }
+.desk-tools [aria-pressed=true] { color: var(--red); background: var(--red-50); }
+.desk-clock { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.desk-subject { font-weight: 600; }
+.desk-scroll { flex: 1; overflow: auto; min-height: 0; }
+.desk-layout { margin: 0 auto; width: min(100%, 51rem); padding: clamp(1.75rem, 5vh, 4.5rem) clamp(1.15rem, 3vw, 3rem) 5rem; }
+.desk-folio { display: inline-grid; place-items: center; min-width: 2.05rem; height: 2.05rem; padding-inline: .3rem; border: 1px solid var(--line-strong); border-radius: 50%; font-variant-numeric: tabular-nums; font-weight: 570; color: var(--ink); }
+.desk-paper, .desk-side, .desk-exercise > section { min-width: 0; }
+.desk-question-heading { display: flex; align-items: center; gap: .75rem; margin-bottom: 1rem; font-size: .95rem; color: var(--ink-2); }
+.desk-stem .qtext, .desk-answer > .desk-stem { font-size: clamp(1.22rem, 1.6vw, 1.6rem); line-height: 1.5; color: var(--ink); }
+.desk-answer { margin-top: 1.5rem; }
+.desk-answer > .desk-stem { margin-bottom: 1.25rem; }
+.desk-answer fieldset { gap: .6rem; }
+.desk-answer fieldset label { min-height: 3.4rem; border-width: 1px; border-radius: 8px; }
+.desk-answer fieldset label > span:first-of-type { width: 1.7rem; height: 1.7rem; border-width: 1px; }
+.desk-actions, .desk-nav { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; }
+.desk-actions { margin-top: 1.5rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+.desk-nav { margin-left: auto; }
+.desk-help-button, .desk-ask { color: var(--red); }
+.desk-side:not([hidden]) { margin-top: 1.5rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+.desk-coach { display: grid; gap: .9rem; overflow-wrap: anywhere; }
+.desk-coach header, .desk-menu header { display: flex; align-items: center; gap: .5rem; }
+.desk-coach h2, .desk-menu h2 { font-size: 1.2rem; font-weight: 580; }
+.desk-coach header button, .desk-menu header button { display: grid; place-items: center; margin-left: auto; height: 44px; width: 44px; }
+.desk-coach form { display: grid; gap: .4rem; }
+.desk-coach :is(label,b) { display: block; font-size: .9rem; font-weight: 580; }
+.desk-coach textarea { resize: vertical; min-height: 3.2rem; padding: .55rem .75rem; border-radius: 6px; border: 1px solid var(--line-strong); background: var(--bg); font: inherit; }
+.desk-ask { justify-self: start; min-height: 44px; font-weight: 600; }
+.desk-coach ol:empty { display: none; }
+.desk-coach li + li, .desk-work + p { margin-top: .85rem; }
+.desk-side .tutor.study-tutor { box-shadow: none; border: 0; border-radius: 0; margin: 0; }
+.desk-side .tutor.study-tutor :is(summary,.tutor-body) { padding-inline: 0; }
+.desk-side [role=region] { border: 0; }
+.desk-side [role=region] > .scroll-thin { max-height: none; overflow: visible; padding: 0; }
+.desk-side [role=region] .grid { grid-template-columns: minmax(0,1fr); }
+.desk-menu { background: var(--bg); color: var(--ink); margin: auto; width: min(22rem, 94%); max-height: calc(80dvh / var(--zoom, 1)); padding: 1rem; border: 1px solid var(--line); border-radius: 10px; }
+.desk-menu[open] { display: flex; flex-flow: column; }
+.desk-menu nav { overflow: auto; }
+.desk-menu::backdrop { background: rgb(0 0 0 / .35); }
+.practice-player :is(button,a,textarea,select):focus-visible, .practice-index :is(button,a):focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+@media (min-width: 850px) {
+  .desk-layout[data-split=true], .desk-layout[data-help=true] { width: min(100%, 83rem); }
+  .desk-layout[data-help=true] { display: grid; align-items: start; grid-template-columns: minmax(0, 1.8fr) minmax(18rem, 1fr); gap: clamp(2rem, 4vw, 5rem); }
+  .desk-side:not([hidden]) { margin: 0; padding: 0 0 0 1.5rem; border: 0; border-left: 1px solid var(--line); }
+  .desk-layout[data-split=true][data-help=false] .desk-exercise { display: grid; align-items: start; grid-template-columns: 1fr 1fr; gap: clamp(2rem, 5vw, 5rem); }
+  .desk-layout[data-split=true][data-help=false] .desk-answer { margin: 0; }
+}
+@media (max-width: 680px) {
+  .practice-index .practice-spread { margin-top: 1rem; }
+  .desk-header { min-height: 3rem; gap: .5rem; }
+  .desk-header h1 { font-size: .875rem; }
+  .desk-exit > span { display: none; }
+  .desk-exit { min-width: 44px; }
+  .desk-tools { gap: .4rem; }
+  .desk-tools > div { gap: 0; }
+  .desk-tools :is(button,a) { display: grid; place-items: center; min-width: 44px; padding: .25rem; font-size: 0; gap: 0; }
+  .desk-subject, .desk-clock { font-size: .875rem; }
+  .desk-layout { padding-top: 1.2rem; }
+  .desk-question-heading { flex-wrap: wrap; gap: .5rem; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .desk-exit:hover, .desk-counter:hover, .desk-help-button:hover, .desk-ask:hover { text-decoration: underline; text-underline-offset: 4px; }
+}

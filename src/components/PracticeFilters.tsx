@@ -4,8 +4,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { TAXONOMY, SECTION_LABEL, type Section, type Difficulty } from "@/lib/types";
 import "./practice.css";
+import "./study-desk.css";
 import { Button } from "./ui";
-import { IArrowR, IBook, ICalc, ICheck, IChevR, ISparkle } from "./icons";
+import { IArrowR, IBook, ICalc, ICheck, IChevR } from "./icons";
 
 export type SkillInfo = { total: number; fresh: number; byDiff: Record<Difficulty, number>; answered: number; correct: number; wrong: number };
 
@@ -22,6 +23,7 @@ export function PracticeFilters({
 }) {
   const router = useRouter();
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [choosing, setChoosing] = useState(false);
   const [limit, setLimit] = useState("10");
   const catalog = (section: Section, topic?: string, fresh=workshop) => {
     const params = new URLSearchParams({section});
@@ -52,9 +54,8 @@ export function PracticeFilters({
   return (
     <div className="practice-index pb-24">
       <header className="practice-heading">
-        <div><h1>Practice</h1><p>{(subjectCount("math")+subjectCount("rw")).toLocaleString("en-US")} questions across {Object.keys(skills).length} skills.</p></div>
-        <div className="practice-header-actions"><button className="quick-practice" onClick={()=>go({domain:active.domain})}>Start {limit==="0" ? count(active.skills).toLocaleString("en-US") : limit} questions <IArrowR /></button>
-        <Link className="tutor-invite" href="/tutor" prefetch={false}><ISparkle /> AI tutor <IArrowR /></Link></div>
+        <h1>Practice</h1>
+        <span>{Object.keys(skills).length} SAT skills</span>
       </header>
       <nav className="subject-switch" aria-label="Practice subject">
         {(["math", "rw"] as const).map(sec => <Link key={sec} href={catalog(sec)} prefetch={false} scroll={false} aria-current={section === sec ? "page" : undefined}>
@@ -83,22 +84,29 @@ export function PracticeFilters({
         <section key={active.domain+workshop} className="skill-domain" id="practice-skills" tabIndex={-1} aria-labelledby="active-topic">
           <header><div><h2 id="active-topic">{active.domain}</h2>
             <p>{active.skills.length} skills · {count(active.skills).toLocaleString("en-US")} questions</p></div>
-            <button className="topic-start" onClick={() => go({ domain: active.domain })}>Start topic <IArrowR /></button>
+            <button className="quick-practice" onClick={() => go({ domain: active.domain })}>Start topic <IArrowR /></button>
           </header>
-          <button className="select-domain" aria-pressed={allOn} onClick={() => {
-            const next = new Set(selected);
-            active.skills.forEach(skill => allOn ? next.delete(skill) : next.add(skill));
-            setSelected(next);
-          }}><span className="skill-check" aria-hidden="true">{allOn && <ICheck />}</span>{allOn ? "Deselect all" : "Select all skills"}</button>
+          <div className="desk-list-tools">
+            <button aria-pressed={choosing} onClick={() => { setChoosing(!choosing); setSelected(new Set()); }}>
+              {choosing ? "Cancel selection" : "Select multiple skills"}
+            </button>
+            {choosing && <button className="select-domain" aria-pressed={allOn} onClick={() => {
+              const next = new Set(selected);
+              active.skills.forEach(skill => allOn ? next.delete(skill) : next.add(skill));
+              setSelected(next);
+            }}>{allOn ? "Deselect all" : "Select all skills"}</button>}
+          </div>
           <ul>{active.skills.map(skill => {
             const stats = skills[skill];
             const on = selected.has(skill);
             return <li key={skill}>
-              <button className="skill-select" aria-pressed={on} onClick={() => setSelected(toggle(selected, skill))}>
-                <span className="skill-check" aria-hidden="true">{on && <ICheck />}</span>
-                <span>{skill}<small>{stats?.total ?? 0} questions{!workshop && stats?.fresh ? ` · ${stats.fresh} new` : ""}{stats?.answered ? ` · ${stats.correct} correct, ${stats.wrong} missed` : ""}</small></span>
+              <button className={choosing ? "skill-select desk-skill" : "skill-start desk-skill"}
+                aria-label={choosing ? skill : `Practice ${skill}`} aria-pressed={choosing ? on : undefined}
+                onClick={() => choosing ? setSelected(toggle(selected, skill)) : go({skill})}>
+                {choosing && <span className="skill-check" aria-hidden="true">{on && <ICheck />}</span>}
+                <span>{skill}<small>{(stats?.total ?? 0).toLocaleString("en-US")} questions{stats?.answered ? ` · ${stats.correct} correct, ${stats.wrong} missed` : ""}</small></span>
+                {!choosing && <IArrowR />}
               </button>
-              <button className="skill-start" aria-label={`Practice ${skill}`} onClick={() => go({ skill })}>Practice <IArrowR /></button>
             </li>;
           })}</ul>
           <details className="level-breakdown"><summary>Difficulty breakdown</summary>
