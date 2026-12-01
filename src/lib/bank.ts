@@ -65,16 +65,17 @@ export function counts() {
   return { total, bySection, bySkill, byDomain };
 }
 
+export const DAY_MS = 86_400_000;
+
 /** Deterministic daily question so everyone sees the same one each day. */
-export function dailyQuestion(section: Section, date = new Date()): Question {
+export function dailyQuestion(section: Section, day = utcDay()): Question {
   // Multiple choice only: the daily question is a poll on which answer people pick.
   // Votes store the UTC day and section, so the poll must keep its original ordered pool.
   const pool = QUESTIONS.filter(q => !q.collection && q.section === section && q.type === "mcq" && q.difficulty !== "E");
-  const day = Math.floor(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()) / 86400000);
   return pool[(day * 2654435761) % pool.length];
 }
 
 /** Whole UTC days since the epoch. The daily question and its poll roll over at 00:00 UTC for everyone. */
 export function utcDay(date = new Date()) {
-  return Math.floor(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()) / 86400000);
+  return Math.floor(date.getTime() / DAY_MS);
 }

@@ -39,7 +39,14 @@ export function getDiagnostics(userId: number) {
     if (q) recs.push({ t: r.t, c: r.c ? 1 : 0, s: q.section === "math" ? 0 : 1, k: r.k });
   }
 
-  const total = (db.prepare("SELECT COUNT(*) n FROM attempts WHERE user_id = ?").get(userId) as { n: number }).n;
+  const byQuestion = db.prepare("SELECT question_id id, COUNT(*) n FROM attempts WHERE user_id = ? GROUP BY question_id").all(userId) as { id: string; n: number }[];
+  const split = { math: 0, rw: 0 };
+  let total = 0;
+  for (const { id, n } of byQuestion) {
+    total += n;
+    const q = BY_ID.get(id);
+    if (q) split[q.section] += n;
+  }
   const bookmarks = new Set((db.prepare("SELECT question_id FROM bookmarks WHERE user_id = ?").all(userId) as { question_id: string }[]).map((r) => r.question_id));
 
   const rows = db.prepare("SELECT question_id k, correct c, created_at t, source, time_ms ms FROM attempts WHERE user_id = ? ORDER BY id DESC LIMIT ?").all(userId, HISTORY_LIMIT) as { k: string; c: number; t: number; source: string; ms: number | null }[];
@@ -56,16 +63,15 @@ export function getDiagnostics(userId: number) {
   const ranked: SkillStat[] = Object.entries(s.bySkill)
     .filter(([, v]) => v.seen >= 3)
     .map(([skill, v]) => ({ skill, section: v.section, seen: v.seen, acc: v.correct / v.seen }));
-  const strongest = [...ranked].sort((a, b) => b.acc - a.acc || b.seen - a.seen).slice(0, 3);
+  const strongest = [...ranked].sort((a, b) => b.acc - a.acc || b.seen - a.seen).slice(0, Math.min(3, Math.ceil(ranked.length / 2)));
   const taken = new Set(strongest.map((x) => x.skill));
   const weakest = [...ranked].filter((x) => !taken.has(x.skill)).sort((a, b) => a.acc - b.acc || b.seen - a.seen).slice(0, 3);
 
-  const math = (db.prepare("SELECT COUNT(*) n FROM attempts a WHERE a.user_id = ? AND a.question_id LIKE 'm%'").get(userId) as { n: number }).n;
   return {
     predicted: s.predicted,
     seen: { math: s.bySection.math.seen, rw: s.bySection.rw.seen },
     total,
-    split: { math, rw: total - math },
+    split,
     strongest,
     weakest,
     recs,

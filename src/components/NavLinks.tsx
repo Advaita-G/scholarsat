@@ -55,7 +55,7 @@ export function MobileNav({ signedIn, footer }: { signedIn: boolean; footer?: Re
     <div onKeyDown={e=>{if(open && e.key==="Escape"){ setOpen(false); trigger.current?.focus(); }}} className="workspace-phone sticky top-0 z-30 border-b border-line bg-bg/95 backdrop-blur lg:hidden">
       <div className="flex items-center justify-between px-4 py-2.5">
         <Logo href={signedIn ? "/dashboard" : "/"} size={30} />
-        <button ref={trigger} aria-controls="workspace-mobile-links" onClick={() => setOpen((o) => !o)} className="mobile-nav-trigger rounded-lg p-2 text-ink hover:bg-surface-2" aria-expanded={open} aria-label={open ? "Close menu" : "Open menu"}>
+        <button ref={trigger} aria-controls="workspace-mobile-links" onClick={() => setOpen((o) => !o)} className="mobile-nav-trigger rounded-lg p-2 text-ink hover:bg-surface-2" aria-expanded={open} aria-label={`${current ? current + " " : ""}${open ? "Close menu" : "Open menu"}`}>
           <span className="mobile-current" aria-hidden="true">{current}</span>{open ? <IX /> : <IMenu />}
         </button>
       </div>

@@ -21,7 +21,7 @@ export function LandingNav({ signedIn, repo }: { signedIn: boolean; repo: string
       <div className="mx-auto flex h-full max-w-[1160px] items-center justify-between gap-2 px-4 sm:gap-4 sm:px-5">
         <div className="flex items-center gap-4">
           <Logo size={34} />
-          <a href="https://codestarters.org" target="_blank" rel="noopener noreferrer" aria-label="CodeStarters"
+          <a href="https://codestarters.org" target="_blank" rel="noopener noreferrer" aria-label="by CodeStarters"
             className="hidden items-center gap-2 border-l border-line pl-4 text-[13px] font-medium sm:flex">
             <Image unoptimized src="/codestarters-logo.png" alt="" width={24} height={24} />
             <span className="hidden xl:inline"><span className="text-muted">by </span>CodeStarters</span>

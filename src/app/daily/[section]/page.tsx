@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import { getDailyPoll } from "@/lib/daily";
-import { utcDay } from "@/lib/bank";
-import type { Section } from "@/lib/types";
+import { getDailyPolls } from "@/lib/daily";
 import { DailyFullscreen } from "@/components/DailyFullscreen";
 
 export const metadata: Metadata = { title: "Daily question" };
@@ -15,6 +13,6 @@ export default async function DailyPage({ params }: { params: Promise<{ section:
   if (section !== "math" && section !== "rw") notFound();
   const user = await requireUser();
   if (!user.onboarded_at) redirect("/onboarding");
-  const polls = { math: getDailyPoll("math", user.id), rw: getDailyPoll("rw", user.id) };
-  return <DailyFullscreen initial={polls} section={section as Section} dayNo={utcDay() - 20400} />;
+  const polls = getDailyPolls(user.id);
+  return <DailyFullscreen key={`${polls.math.day}-${section}`} initial={polls} section={section} dayNo={polls.math.day - 20400} />;
 }

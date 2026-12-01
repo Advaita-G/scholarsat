@@ -42,7 +42,7 @@ export function ReferenceSheet({ onClose }: { onClose: () => void }) {
 }
 
 /** Icon-over-label button for the dark/red tool bars. */
-export function ToolButton({ icon, label, onClick, href, active }: { icon: React.ReactNode; label: string; onClick?: () => void; href?: string; active?: boolean }) {
+export function ToolButton({ icon, label, onClick, href, active, disabled }: { icon: React.ReactNode; label: string; onClick?: () => void; href?: string; active?: boolean; disabled?: boolean }) {
   const [calcOpen, setCalcOpen] = useState(false);
   const [calcMounted, setCalcMounted] = useState(false);
   const cls = `flex flex-col items-center gap-0.5 rounded-lg px-2 py-1.5 text-[12px] transition-colors sm:px-2.5 sm:py-1 ${active || calcOpen ? "bg-black/15" : "hover:bg-white/10"}`;
@@ -74,7 +74,7 @@ export function ToolButton({ icon, label, onClick, href, active }: { icon: React
       </a>
     );
   return (
-    <button type="button" onClick={onClick} aria-pressed={active} aria-label={label} title={label} className={cls}>
+    <button type="button" onClick={onClick} disabled={disabled} aria-pressed={active} aria-label={label} title={label} className={cls}>
       {icon}
       <span className="hidden sm:inline">{label}</span>
     </button>

@@ -2,9 +2,11 @@
 import Link from "next/link";
 import { IKey } from "./icons";
 import { AiConnect } from "./AiConnect";
+import { useTutorConnection } from "./Tutor";
 
 /** Settings page card. */
 export function AiSettings() {
+  const { planOrigin } = useTutorConnection();
   return (
     <section
       id="ai"
@@ -20,7 +22,7 @@ export function AiSettings() {
         <p className="mt-1 text-sm text-muted">
           Optional. Connect your own AI account to get explanations on practice questions and memory tricks for vocabulary. It can be free. ScholarSAT works fully without it.
         </p>
-        <Link className="record-link" href="/tutor?connection=plan#question-tutor">Connect my ChatGPT plan →</Link>
+        <Link className="record-link" href={planOrigin ? "/tutor?connection=plan#question-tutor" : "/tutor"}>{planOrigin ? "Connect my ChatGPT plan" : "Open AI tutor"} →</Link>
       </div>
       <AiConnect />
     </section>

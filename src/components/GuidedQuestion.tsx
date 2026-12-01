@@ -38,11 +38,8 @@ export function GuidedQuestion({ q, planFirst = false }: { q: PublicQuestion; pl
       <header><h2 id="exercise-skill">{q.skill}</h2><DiffBadge d={q.difficulty} /></header>
       <a className="exercise-hint-link" href="#question-tutor" onClick={() => {
         const panel = help.current?.querySelector("details");
-        if (panel) {
-          panel.open = true;
-          panel.querySelector<HTMLButtonElement>("button[data-ask]:enabled")?.click();
-        }
-      }}>{result ? "Explore the explanation" : "Get a hint"} <IArrowR /></a>
+        if (panel) panel.open = true;
+      }}>{result ? "Go to AI explanation" : "Go to AI hint"} <IArrowR aria-hidden="true" /></a>
       <Passage q={q} /><Rich className="exercise-stem" text={q.stem} />
       {q.type === "mcq"
         ? <Choices q={q} selected={response} onSelect={setResponse} disabled={!!result || busy} reveal={result} />

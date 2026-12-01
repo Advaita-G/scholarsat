@@ -73,7 +73,11 @@ globalThis.fetch = async (input, init) => {
       const text = JSON.stringify({steps:[{say:"Check the constant term first.",marks:[],board:["x = 8"]}]});
       return new Response("data: "+JSON.stringify({type:"response.completed",response:{output:[{content:[{type:"output_text",text}]}]}})+"\n\n");
     }
-    assert.match(body.input[0].content, /provisional/);
+    if (body.input[0].content.includes("Give one short hint")) {
+      assert.doesNotMatch(body.input[0].content, /"explanation":|"answer":/);
+      return new Response('data: {"type":"response.completed","response":{"output":[{"content":[{"type":"output_text","text":"Fixture hint."}]}]}}\n\n');
+    }
+    assert.match(body.input[0].content, /provisional|Words in Context|Linear equations in one variable/);
     return new Response(
       'data: {"type":"response.completed","response":{"output":[{"content":[{"type":"output_text","text":"Fixture explanation."}]}]}}\n\n',
     );

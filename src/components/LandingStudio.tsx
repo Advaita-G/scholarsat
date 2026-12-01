@@ -150,7 +150,7 @@ export function LandingStudio({question, study}: { question: FeaturedQuestion; s
           <div className="archive-strip">{phases.map(p => <div key={p.frame}>
             <div className="archive-slot"><Image unoptimized src={`/landing/lunar/${p.frame}.webp`} alt={p.phase} width={120} height={120} /></div>
             <span>Jan {p.day}</span>
-            <div className="archive-meter" aria-label={p.lit + " illuminated"}><i style={{width:p.lit}} /></div>
+            <div className="archive-meter" role="img" aria-label={p.lit + " illuminated"}><i style={{width:p.lit}} /></div>
           </div>)}</div>
           <figcaption>Moon phase sequence, January 2025.<br /><a href="https://svs.gsfc.nasa.gov/5415/">NASA Goddard / Ernie Wright ↗</a></figcaption>
         </figure>

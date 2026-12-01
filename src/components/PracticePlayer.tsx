@@ -24,6 +24,7 @@ export function PracticePlayer({ items, signedIn, title, backHref = "/practice" 
   const [idx, setIdx] = useState(0);
   const [q, setQ] = useState<PQ | null>(null);
   const [bookmarked, setBookmarked] = useState(false);
+  const [savingBookmark, setSavingBookmark] = useState(false);
   const [resp, setResp] = useState("");
   const [struck, setStruck] = useState<Set<string>>(new Set());
   const [strikeMode, setStrikeMode] = useState(false);
@@ -87,9 +88,25 @@ export function PracticePlayer({ items, signedIn, title, backHref = "/practice" 
   };
 
   const toggleBookmark = async () => {
-    if (!q) return;
-    const r = await fetch("/api/bookmark", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: q.id }) });
-    if (r.ok) setBookmarked((await r.json()).bookmarked);
+    if (!q || savingBookmark) return;
+    setSavingBookmark(true);
+    try {
+      const response = await fetch("/api/bookmark", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id: q.id, bookmarked: !bookmarked }),
+      });
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      if (activeId.current === q.id) {
+        setBookmarked(data.bookmarked);
+        setLoadError("");
+      }
+    } catch {
+      if (activeId.current === q.id) setLoadError("Could not save this change. Try again.");
+    } finally {
+      setSavingBookmark(false);
+    }
   };
 
   const go = (i: number) => {
@@ -129,6 +146,7 @@ export function PracticePlayer({ items, signedIn, title, backHref = "/practice" 
   if (!n)
     return (
       <div className="border-y border-line bg-bg">
+        <h1 className="sr-only">Practice</h1>
         <EmptyState icon={<IList />} title="No questions match these filters." action={<LinkButton href={backHref}>Change filters</LinkButton>}>
           Try more difficulties, a different skill, or &ldquo;All questions&rdquo;.
         </EmptyState>
@@ -136,7 +154,7 @@ export function PracticePlayer({ items, signedIn, title, backHref = "/practice" 
     );
 
   const mm = Math.floor(elapsed / 60000), ss = Math.floor((elapsed % 60000) / 1000);
-  const split = !!(q && (q.passage || q.table));
+  const split = !!(q && (q.passage || q.passage2 || q.table));
   const done = Object.keys(outcomes).length;
   const right = Object.values(outcomes).filter(Boolean).length;
 
@@ -190,12 +208,12 @@ export function PracticePlayer({ items, signedIn, title, backHref = "/practice" 
         <header className="flex h-[60px] shrink-0 items-center gap-2 border-b-4 border-red-700 bg-accent-fill px-2 text-white sm:h-[68px] sm:gap-3 sm:px-5">
           <button className="rounded-lg p-2 hover:bg-white/10 lg:hidden" onClick={() => setListOpen(true)} aria-label="Show question list"><IList /></button>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[15px] font-medium">{title}</p>
+            <h1 className="truncate text-[15px] font-medium">{title}</h1>
             <p className="text-xs text-white/75">Question {idx + 1} of {n}</p>
           </div>
           <span className="font-mono text-[16px] tabular-nums sm:text-[20px]" aria-label="Time on this question">{mm}:{String(ss).padStart(2, "0")}</span>
           <div className="flex shrink-0 items-center justify-end gap-0.5 sm:flex-1">
-            {signedIn && <ToolButton icon={<IBookmark filled={bookmarked} className="h-5 w-5" />} label={bookmarked ? "Saved" : "Save"} onClick={toggleBookmark} active={bookmarked} />}
+            {signedIn && <ToolButton icon={<IBookmark filled={bookmarked} className="h-5 w-5" />} label={bookmarked ? "Saved" : "Save"} onClick={toggleBookmark} active={bookmarked} disabled={savingBookmark} />}
             {q?.type === "mcq" && <ToolButton icon={<IStrike className="h-5 w-5" />} label="Eliminate" onClick={() => setStrikeMode((s) => !s)} active={strikeMode} />}
             {q?.section === "math" && (
               <>

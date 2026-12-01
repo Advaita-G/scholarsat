@@ -7,6 +7,7 @@ import { ContextStudio } from "./ContextStudio";
 import { Owl } from "./Owl";
 import { VocabLearn } from "./VocabLearn";
 import type { SrsState } from "@/lib/srs";
+import { shuffle } from "@/lib/vocab-learn";
 import {
   IArrowL,
   IArrowR,
@@ -23,6 +24,7 @@ import {
 
 type StudyMode = "studio" | "learn" | "flashcards" | "browse" | "quiz";
 type DeckFilter = "daily" | "top50" | "context" | "academic" | "learning" | "starred" | "all";
+type QuizQuestion = { target: Vocab; choices: Vocab[] };
 
 export function VocabStudy({
   words,
@@ -50,6 +52,7 @@ export function VocabStudy({
   const [speaking, setSpeaking] = useState(false);
 
   // Quiz state
+  const [quizQuestions, setQuizQuestions] = useState<QuizQuestion[]>([]);
   const [quizIndex, setQuizIndex] = useState(0);
   const [quizScore, setQuizScore] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
@@ -75,8 +78,8 @@ export function VocabStudy({
   }, []);
 
   // Filter curated decks
-  const curatedDeck = useMemo(() => {
-    switch (deckFilter) {
+  const selectDeck = useCallback((filter: DeckFilter) => {
+    switch (filter) {
       case "daily": {
         // 15 words that rotate at midnight UTC, matching how the daily questions turn over
         const start = (Math.floor(Date.now() / 86_400_000) * 15) % words.length;
@@ -97,7 +100,8 @@ export function VocabStudy({
       default:
         return words;
     }
-  }, [words, deckFilter, known, starred]);
+  }, [words, known, starred]);
+  const curatedDeck = useMemo(() => selectDeck(deckFilter), [selectDeck, deckFilter]);
 
   // Seeded shuffle for the active deck
   const activeDeck = useMemo(() => {
@@ -238,22 +242,6 @@ export function VocabStudy({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [mode, handleNextCard, handlePrevCard, handleMarkCurrent, currentWord, toggleStar]);
 
-  // Generate 5 questions for Quiz Mode
-  const quizQuestions = useMemo(() => {
-    void seed;
-    const pool = activeDeck.length >= 8 ? activeDeck : words;
-    const questions = pool.slice(0, 5);
-    return questions.map((target) => {
-      // Pick 3 random distractor words
-      const distractors = words
-        .filter((w) => w.word !== target.word)
-        .sort(() => 0.5 - Math.random())
-        .slice(0, 3);
-      const choices = [target, ...distractors].sort(() => 0.5 - Math.random());
-      return { target, choices };
-    });
-  }, [activeDeck, words, seed]);
-
   const currentQuiz = quizQuestions[quizIndex];
 
   const handleQuizAnswer = (word: string) => {
@@ -276,8 +264,13 @@ export function VocabStudy({
     }
   };
 
-  const resetQuiz = () => {
-    setSeed((s) => s + 1);
+  const resetQuiz = (filter: DeckFilter = deckFilter) => {
+    // A correct answer can change the Learning deck. Keep the current round fixed until it ends.
+    const targets = shuffle(selectDeck(filter), Math.random).slice(0, 5);
+    setQuizQuestions(targets.map((target) => {
+      const distractors = shuffle(words.filter((word) => word.word !== target.word), Math.random).slice(0, 3);
+      return { target, choices: shuffle([target, ...distractors], Math.random) };
+    }));
     setQuizIndex(0);
     setQuizScore(0);
     setSelectedAnswer(null);
@@ -289,7 +282,7 @@ export function VocabStudy({
   const currentWordIsStarred = currentWord ? starred.has(currentWord.word) : false;
 
   return (
-    <div className="grid gap-6 animate-rise">
+    <div className="grid grid-cols-1 gap-6 animate-rise">
       {/* 4 Balanced Top Metric Cards */}
       {mode !== "studio" && <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <Card className="flex flex-col justify-between p-4 sm:p-5">
@@ -302,7 +295,7 @@ export function VocabStudy({
             <span className="text-xs text-muted">/ {words.length} words</span>
           </div>
           <div className="mt-3">
-            <Progress value={words.length ? known.size / words.length : 0} tone="ok" className="h-1.5" />
+            <Progress label="Words mastered" value={words.length ? known.size / words.length : 0} tone="ok" className="h-1.5" />
           </div>
         </Card>
 
@@ -319,6 +312,7 @@ export function VocabStudy({
           </div>
           <div className="mt-3">
             <Progress
+              label="Words still in progress"
               value={words.length ? (words.length - known.size) / words.length : 0}
               tone="gold"
               className="h-1.5"
@@ -392,7 +386,10 @@ export function VocabStudy({
           </button>
           <button
             type="button"
-            onClick={() => setMode("quiz")}
+            onClick={() => {
+              if (mode !== "quiz" && !quizQuestions.length) resetQuiz();
+              setMode("quiz");
+            }}
             className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-sm font-medium transition-all ${
               mode === "quiz"
                 ? "bg-bg text-ink shadow-xs"
@@ -421,6 +418,10 @@ export function VocabStudy({
                 setDeckFilter(d.id);
                 setCardIndex(0);
                 setFlipped(false);
+                if (d.id !== deckFilter) {
+                  if (mode === "quiz") resetQuiz(d.id);
+                  else setQuizQuestions([]);
+                }
               }}
               className={`rounded-lg border px-3 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
                 deckFilter === d.id
@@ -754,7 +755,9 @@ export function VocabStudy({
       {/* ---------------- MODE 3: QUICK QUIZ ---------------- */}
       {mode === "quiz" && (
         <div className="max-w-xl mx-auto w-full grid gap-4">
-          {!quizFinished && currentQuiz ? (
+          {!quizQuestions.length ? (
+            <p role="status" className="py-8 text-center text-ink-2">No words in this deck. Choose another deck to start a quiz.</p>
+          ) : !quizFinished && currentQuiz ? (
             <div className="rounded-2xl border border-line bg-bg p-6 sm:p-8 shadow-card grid gap-6">
               {/* Quiz Header */}
               <div className="flex items-center justify-between">
@@ -841,7 +844,7 @@ export function VocabStudy({
                 <span className="tabular-nums">{quizQuestions.length}</span> questions correct.
               </p>
               <div className="mt-6 flex flex-wrap gap-3 justify-center">
-                <Button onClick={resetQuiz}>Play another round</Button>
+                <Button onClick={() => resetQuiz()}>Play another round</Button>
                 <Button variant="secondary" onClick={() => setMode("flashcards")}>
                   Return to flashcards
                 </Button>

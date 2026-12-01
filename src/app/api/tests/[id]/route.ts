@@ -7,9 +7,7 @@ async function load(params: Promise<{ id: string }>) {
   const user = await getUser();
   if (!user) return { error: bad("Not logged in", 401) };
   const id = Number((await params).id);
-  const t = getTest(user.id, id);
-  if (!t) return { error: bad("Test not found", 404) };
-  return { user, id, t };
+  return { user, id };
 }
 
 function view(t: NonNullable<ReturnType<typeof getTest>>) {
@@ -33,15 +31,24 @@ function view(t: NonNullable<ReturnType<typeof getTest>>) {
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const r = await load(params);
   if ("error" in r) return r.error;
-  return json(view(r.t));
+  const t = getTest(r.user.id, r.id);
+  return t ? json(view(t)) : bad("Test not found", 404);
 }
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const r = await load(params);
   if ("error" in r) return r.error;
-  if (r.t.finished_at) return bad("Test already finished", 409);
   const body = await req.json().catch(() => ({}));
-  const s = r.t.state;
+  if (!body || typeof body !== "object") return bad("Unknown action");
+  const t = getTest(r.user.id, r.id);
+  if (!t) return bad("Test not found", 404);
+  const s = t.state;
+  if (body.module !== undefined) {
+    if (!Number.isInteger(body.module) || body.module < 0 || body.module >= MODULES.length) return bad("Invalid module");
+    if (body.action === "submit" && (body.module < s.current || t.finished_at)) return json(view(t));
+    if (body.module !== s.current) return bad("This module has changed. Reload the test.", 409);
+  }
+  if (t.finished_at) return bad("Test already finished", 409);
   const mod = s.modules[s.current];
   if (body.action === "start") {
     if (!mod.startedAt) mod.startedAt = Date.now();
@@ -55,11 +62,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     saveState(r.id, s);
   } else if (body.action === "flag") {
     const qid = String(body.qid ?? "");
-    s.flags = s.flags.includes(qid) ? s.flags.filter((f) => f !== qid) : [...s.flags, qid];
+    if (!mod.ids.includes(qid)) return bad("Question not in current module");
+    const wasFlagged = s.flags.includes(qid);
+    const flagged = typeof body.flagged === "boolean" ? body.flagged : !wasFlagged;
+    if (flagged && !wasFlagged) s.flags.push(qid);
+    if (!flagged && wasFlagged) s.flags = s.flags.filter((f) => f !== qid);
     saveState(r.id, s);
   } else if (body.action === "submit") {
     submitModule(r.user.id, r.id);
   } else return bad("Unknown action");
-  const fresh = (await load(params)) as { t: NonNullable<ReturnType<typeof getTest>> };
-  return json(view(fresh.t));
+  return json(view(getTest(r.user.id, r.id)!));
 }

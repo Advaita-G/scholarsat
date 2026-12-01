@@ -65,7 +65,7 @@ export default async function Report({ params }: { params: Promise<{ id: string 
           {Object.entries(domainStats).map(([dom, d]) => (
             <div key={dom}>
               <div className="mb-1.5 flex justify-between text-sm"><span>{dom}</span><span className="tabular-nums text-muted">{d.right}/{d.n}</span></div>
-              <Progress value={d.right / d.n} tone={d.right / d.n >= 0.7 ? "ok" : d.right / d.n < 0.5 ? "red" : "gold"} />
+              <Progress label={dom + " accuracy"} value={d.right / d.n} tone={d.right / d.n >= 0.7 ? "ok" : d.right / d.n < 0.5 ? "red" : "gold"} />
             </div>
           ))}
         </div>
@@ -75,7 +75,7 @@ export default async function Report({ params }: { params: Promise<{ id: string 
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-[17px] font-medium">Answer review</h2>
-            <p className="text-sm text-muted">Open any question to see the explanation.</p>
+            <p className="text-sm text-muted">Retry a question to answer it again and see the explanation.</p>
           </div>
           <div className="flex flex-wrap gap-2"><Badge tone="ok">Correct</Badge><Badge tone="bad">Incorrect</Badge><Badge>Omitted</Badge></div>
         </div>

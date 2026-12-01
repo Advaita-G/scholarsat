@@ -411,7 +411,7 @@ export function VocabLearn({
   return (
     <div className="mx-auto grid w-full max-w-2xl gap-4">
       <div className="flex items-center gap-3">
-        <Progress value={session.done / session.total} tone="ok" className="h-1.5 flex-1" />
+        <Progress label="Vocabulary session progress" value={session.done / session.total} tone="ok" className="h-1.5 flex-1" />
         <span className="text-xs font-medium tabular-nums text-muted">
           {session.done} / {session.total}
         </span>

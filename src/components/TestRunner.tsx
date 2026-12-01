@@ -12,6 +12,7 @@ import { IArrowL, IArrowR, IBookmark, ICalc, IChevD, IClock, IFormula, IStrike }
 
 type PQ = Omit<Question, "answer" | "explanation">;
 type View = { finished: boolean; current: number; section: "rw" | "math"; minutes: number; started: boolean; remainingMs: number; questions: PQ[]; answers: Record<string, string>; flags: string[] };
+type Change = { module: number; qid: string } & ({ action: "answer"; value: string } | { action: "flag"; flagged: boolean });
 
 export function TestRunner({ id }: { id: number }) {
   const router = useRouter();
@@ -24,49 +25,95 @@ export function TestRunner({ id }: { id: number }) {
   const [strikeMode, setStrikeMode] = useState(false);
   const [refOpen, setRefOpen] = useState(false);
   const [struck, setStruck] = useState<Record<string, Set<string>>>({});
+  const [working, setWorking] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [loadError, setLoadError] = useState(false);
+  const [error, setError] = useState("");
+  const [saveError, setSaveError] = useState(false);
   const deadline = useRef(0);
   const submitting = useRef(false);
+  const writes = useRef(Promise.resolve());
+  const unsaved = useRef(new Map<string, Change>());
 
   const post = useCallback(async (body: object) => {
     const r = await fetch(`/api/tests/${id}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error();
     return (await r.json()) as View;
   }, [id]);
 
-  const apply = (nv: View) => {
+  const apply = useCallback((nv: View) => {
     setV(nv);
     deadline.current = Date.now() + nv.remainingMs;
     setLeft(nv.remainingMs);
-  };
+  }, []);
 
   useEffect(() => {
-    fetch(`/api/tests/${id}`).then((r) => r.json()).then(apply);
-  }, [id]);
+    const controller = new AbortController();
+    fetch(`/api/tests/${id}`, { signal: controller.signal }).then(async (r) => {
+      if (!r.ok) throw new Error();
+      const view: View = await r.json();
+      if (controller.signal.aborted) return;
+      if (view.finished) router.replace(`/tests/${id}/report`);
+      else apply(view);
+    }).catch(() => { if (!controller.signal.aborted) setLoadError(true); });
+    return () => controller.abort();
+  }, [id, loadAttempt, router, apply]);
 
+  const save = (change: Change) => {
+    const key = `${change.action}:${change.qid}`;
+    unsaved.current.set(key, change);
+    writes.current = writes.current.then(async () => {
+      if (unsaved.current.get(key) !== change) return;
+      try {
+        await post(change);
+        if (unsaved.current.get(key) === change) unsaved.current.delete(key);
+        if (!unsaved.current.size) setSaveError(false);
+      } catch {
+        setSaveError(true);
+      }
+    });
+  };
+
+  const currentModule = v?.current;
   const submit = useCallback(async () => {
-    if (submitting.current) return;
+    if (submitting.current || currentModule === undefined) return;
     submitting.current = true;
+    setWorking(true);
+    setError("");
     setConfirm(false);
-    const nv = await post({ action: "submit" });
-    submitting.current = false;
-    if (nv.finished) {
-      router.push(`/tests/${id}/report`);
-      return;
+    try {
+      await writes.current;
+      if (unsaved.current.size) return;
+      const nv = await post({ action: "submit", module: currentModule });
+      if (nv.finished) router.push(`/tests/${id}/report`);
+      else { setI(0); apply(nv); }
+    } catch {
+      setError("Could not submit this module. Try again.");
+    } finally {
+      submitting.current = false;
+      setWorking(false);
     }
-    setI(0);
-    apply(nv);
-  }, [post, router, id]);
+  }, [currentModule, post, router, id, apply]);
 
   useEffect(() => {
     if (!v?.started) return;
     const t = setInterval(() => {
       const l = Math.max(0, deadline.current - Date.now());
       setLeft(l);
-      if (l === 0) submit();
+      if (l === 0) {
+        clearInterval(t);
+        void submit();
+      }
     }, 500);
     return () => clearInterval(t);
   }, [v?.started, submit]);
 
-  if (!v) return <div className="grid h-96 place-items-center"><Owl size={72} mood="loading" title="Loading test" /></div>;
+  if (!v) return <div className="grid h-96 place-items-center">{loadError ? (
+    <div className="text-center">
+      <p role="alert" className="mb-4 text-bad">Could not load your test. Try again.</p>
+      <Button onClick={() => { setLoadError(false); setLoadAttempt((count) => count + 1); }}>Try again</Button>
+    </div>
+  ) : <Owl size={72} mood="loading" title="Loading test" />}</div>;
 
   const moduleLabel = `${SECTION_LABEL[v.section]} · Module ${(v.current % 2) + 1}`;
 
@@ -83,22 +130,31 @@ export function TestRunner({ id }: { id: number }) {
             <div className="rounded-xl bg-surface p-4"><p className="text-[28px] leading-none font-medium tabular-nums">{v.minutes}</p><p className="mt-1 text-sm text-muted">minutes</p></div>
           </div>
           <p className="mt-5 text-sm text-muted">The timer starts when you begin and keeps running if you leave. When time runs out, the module submits automatically.</p>
-          <Button size="lg" className="mt-6 w-full" onClick={async () => apply(await post({ action: "start" }))}>Begin module <IArrowR className="h-4 w-4" /></Button>
+          {error && <p role="alert" className="mt-4 text-sm text-bad">{error}</p>}
+          <Button size="lg" className="mt-6 w-full" disabled={working} onClick={async () => {
+            setWorking(true);
+            setError("");
+            try { apply(await post({ action: "start", module: v.current })); }
+            catch { setError("Could not start this module. Try again."); }
+            finally { setWorking(false); }
+          }}>{working ? "Starting…" : <>Begin module <IArrowR className="h-4 w-4" /></>}</Button>
         </div>
       </div>
     );
 
   const q = v.questions[i];
   const answer = v.answers[q.id] ?? "";
-  const setAnswer = async (val: string) => {
-    setV({ ...v, answers: { ...v.answers, [q.id]: val } });
-    await post({ action: "answer", qid: q.id, value: val });
+  const setAnswer = (value: string) => {
+    if (submitting.current) return;
+    setV((current) => current && { ...current, answers: { ...current.answers, [q.id]: value } });
+    save({ action: "answer", module: v.current, qid: q.id, value });
   };
   const flagged = v.flags.includes(q.id);
   const mm = Math.floor(left / 60000), ss = Math.floor((left % 60000) / 1000);
   const answeredCount = v.questions.filter((x) => v.answers[x.id]).length;
   const split = !!(q.passage || q.table);
   const lowTime = left < 5 * 60000;
+  const answerLocked = working || left === 0;
 
   return (
     <div className="fixed inset-0 z-40 flex flex-col overflow-hidden bg-bg">
@@ -136,7 +192,11 @@ export function TestRunner({ id }: { id: number }) {
         <section className={`scroll-thin px-6 py-7 lg:overflow-y-auto lg:px-9 lg:py-9 ${split ? "lg:w-1/2" : "mx-auto w-full max-w-3xl"}`} aria-label="Question">
           <div className="mb-5 flex items-center gap-3 border-b border-line bg-surface pr-2">
             <span className="grid h-11 w-11 place-items-center bg-inverse text-[17px] font-medium text-white tabular-nums">{i + 1}</span>
-            <button onClick={async () => setV(await post({ action: "flag", qid: q.id }))} aria-pressed={flagged} className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm ${flagged ? "font-medium text-red" : "text-ink-2 hover:bg-surface-2"}`}>
+            <button disabled={answerLocked} onClick={() => {
+              if (submitting.current) return;
+              setV((current) => current && { ...current, flags: flagged ? current.flags.filter((qid) => qid !== q.id) : [...current.flags, q.id] });
+              save({ action: "flag", module: v.current, qid: q.id, flagged: !flagged });
+            }} aria-pressed={flagged} className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm ${flagged ? "font-medium text-red" : "text-ink-2 hover:bg-surface-2"}`}>
               <IBookmark filled={flagged} className="h-4 w-4" /> Mark for review
             </button>
           </div>
@@ -146,6 +206,7 @@ export function TestRunner({ id }: { id: number }) {
               q={q}
               selected={answer}
               onSelect={setAnswer}
+              disabled={answerLocked}
               struck={struck[q.id] ?? new Set()}
               onStrike={
                 strikeMode
@@ -160,12 +221,19 @@ export function TestRunner({ id }: { id: number }) {
               }
             />
           ) : (
-            <SprInput value={answer} onChange={setAnswer} />
+            <SprInput value={answer} onChange={setAnswer} disabled={answerLocked} />
           )}
         </section>
       </div>
 
       <footer className="relative shrink-0 border-t border-line bg-bg px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
+        {saveError && <div className="mx-auto mb-2 flex max-w-6xl flex-wrap items-center gap-2">
+          <p role="alert" className="text-sm text-bad">Some answers or flags could not be saved.</p>
+          <Button size="sm" variant="secondary" disabled={working} onClick={() => { for (const change of unsaved.current.values()) save(change); }}>Retry saving</Button>
+        </div>}
+        {error && <p role="alert" className="mx-auto mb-2 max-w-6xl text-sm text-bad">{error}</p>}
+        {answerLocked && !working && !saveError && <Button size="sm" className="mb-2" onClick={submit}>Submit finished module</Button>}
+        {working && <p role="status" className="mx-auto mb-2 max-w-6xl text-sm">Submitting module…</p>}
         {showGrid && (
           <div className="absolute bottom-full left-1/2 mb-3 w-[min(94vw,640px)] -translate-x-1/2 animate-rise rounded-2xl border border-line bg-bg p-5 shadow-pop">
             <p className="text-center font-medium">{moduleLabel}</p>
@@ -186,16 +254,16 @@ export function TestRunner({ id }: { id: number }) {
           </div>
         )}
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
-          <Button variant="ghost" size="sm" className="hidden sm:inline-flex" onClick={() => setConfirm(true)}>Submit module</Button>
-          <button onClick={() => setShowGrid((s) => !s)} aria-expanded={showGrid} className="btn-3d inline-flex items-center gap-2 rounded-xl border-b-black bg-inverse px-4 py-2 text-sm font-medium text-white">
+          <Button variant="ghost" size="sm" disabled={working} className="hidden sm:inline-flex" onClick={() => setConfirm(true)}>Submit module</Button>
+          <button disabled={working} onClick={() => setShowGrid((s) => !s)} aria-expanded={showGrid} className="btn-3d inline-flex items-center gap-2 rounded-xl border-b-black bg-inverse px-4 py-2 text-sm font-medium text-white">
             Question {i + 1} of {v.questions.length} <IChevD className={`h-4 w-4 transition-transform ${showGrid ? "" : "rotate-180"}`} />
           </button>
           <div className="flex items-center gap-2">
-            <Button variant="secondary" onClick={() => setI(Math.max(0, i - 1))} disabled={i === 0}><IArrowL className="h-4 w-4" /> Back</Button>
+            <Button variant="secondary" onClick={() => setI(Math.max(0, i - 1))} disabled={i === 0 || working}><IArrowL className="h-4 w-4" /> Back</Button>
             {i < v.questions.length - 1 ? (
-              <Button onClick={() => setI(i + 1)}>Next <IArrowR className="h-4 w-4" /></Button>
+              <Button disabled={working} onClick={() => setI(i + 1)}>Next <IArrowR className="h-4 w-4" /></Button>
             ) : (
-              <Button variant="gold" onClick={() => setConfirm(true)}>Review &amp; submit</Button>
+              <Button variant="gold" disabled={working} onClick={() => setConfirm(true)}>Review &amp; submit</Button>
             )}
           </div>
         </div>

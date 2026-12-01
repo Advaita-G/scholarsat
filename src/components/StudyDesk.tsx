@@ -30,7 +30,7 @@ export function StudyDesk({ counts, total, modules, signedIn, response, solved }
       front: <div className="front-cover">
         <Image unoptimized className="jacket-plate" src="/landing/lunar/apollo-17-station-6.webp" width={880} height={912} alt="" />
         <div className="jacket-title"><span>Digital SAT</span><strong>Practice<br/>Book</strong></div>
-        <div className="jacket-colophon">ScholarSAT <Link href="/#bank" onNavigate={event => turnTo("bank",event)} aria-label="Open the practice book">Open book ↗</Link></div>
+        <div className="jacket-colophon">ScholarSAT <Link href="/#bank" onNavigate={event => turnTo("bank",event)}>Open book <span aria-hidden="true">↗</span></Link></div>
       </div>,
       back: <figure className="field-plate"><figcaption>Apollo 17 <span>Taurus–Littrow, 1972 · NASA</span></figcaption></figure>,
     },

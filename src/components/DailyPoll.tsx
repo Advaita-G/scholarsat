@@ -1,34 +1,14 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useDailyCountdown } from "./use-daily-countdown";
 import type { DailyPollData } from "@/lib/daily";
 import { SECTION_LABEL, type Section } from "@/lib/types";
 import { ICheck, IChevR } from "./icons";
 import { SubjectArt } from "./ui";
 
-function useCountdown(resetsAt: number) {
-  const router = useRouter();
-  const [left, setLeft] = useState<number | null>(null);
-  useEffect(() => {
-    const tick = () => {
-      const l = resetsAt - Date.now();
-      setLeft(Math.max(0, l));
-      if (l <= 0) router.refresh();
-    };
-    tick();
-    const t = setInterval(tick, 30_000);
-    return () => clearInterval(t);
-  }, [resetsAt, router]);
-  if (left === null) return "";
-  const h = Math.floor(left / 3600000);
-  const m = Math.floor((left % 3600000) / 60000);
-  return h > 0 ? `${h}h ${m}m` : `${m}m`;
-}
-
 /** Dashboard tiles for today's two questions. Each opens the full-screen daily poll. */
 export function DailyPoll({ polls }: { polls: Record<Section, DailyPollData> }) {
-  const countdown = useCountdown(polls.math.resetsAt);
+  const { countdown, expired } = useDailyCountdown(polls.math.resetsAt);
   const dayNo = polls.math.day - 20400;
   return (
     <div>
@@ -60,7 +40,7 @@ export function DailyPoll({ polls }: { polls: Record<Section, DailyPollData> }) 
           );
         })}
       </div>
-      <p className="px-5 pb-3 text-xs text-muted">New questions in <span className="font-medium tabular-nums text-ink">{countdown || "…"}</span></p>
+      <p className="px-5 pb-3 text-xs text-muted">{expired ? "New questions are available" : <>New questions in <span className="font-medium tabular-nums text-ink">{countdown ?? "…"}</span></>}</p>
     </div>
   );
 }

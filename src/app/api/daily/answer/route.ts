@@ -12,9 +12,11 @@ export async function POST(req: Request) {
   const user = await getUser();
   if (!user) return bad("Not logged in", 401);
   if (!rateLimit(`daily-answer:${user.id}`, 60, 60_000)) return bad("Slow down a little.", 429);
-  const b = (await req.json().catch(() => ({}))) as { section?: unknown; choice?: unknown };
-  if (!isSection(b.section)) return bad("Bad section");
+  const b = (await req.json().catch(() => null)) as { section?: unknown; choice?: unknown; day?: unknown } | null;
+  if (!isSection(b?.section)) return bad("Bad section");
   if (typeof b.choice !== "string" || !["A", "B", "C", "D"].includes(b.choice)) return bad("Bad choice");
-  const poll = castVote(b.section, user.id, b.choice);
-  return json({ poll, reveal: getDailyReveal(b.section, user.id) });
+  if (typeof b.day !== "number" || !Number.isInteger(b.day)) return bad("Missing question day");
+  const poll = castVote(b.section, user.id, b.choice, b.day);
+  if (!poll) return bad("A new question is available.", 409);
+  return json({ poll, reveal: getDailyReveal(b.section, user.id, poll.day) });
 }

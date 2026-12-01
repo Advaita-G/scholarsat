@@ -55,7 +55,7 @@ export function ProgressBody({
           <span className="text-muted">Questions answered</span>
           <span className="tabular-nums"><span className="font-medium">{unique.toLocaleString()}</span> <span className="text-muted">/ {bankTotal.toLocaleString()}</span></span>
         </div>
-        <Progress value={unique / bankTotal} tone="red" className="h-2" />
+        <Progress label="Question bank completed" value={unique / bankTotal} tone="red" className="h-2" />
       </div>
 
       {/* Unlock nudge, stacked so labels never collide */}
@@ -69,7 +69,7 @@ export function ProgressBody({
             {sections.map((s) => (
               <div key={s.key}>
                 <div className="mb-1 flex justify-between text-xs text-muted"><span>{s.label}</span><span className="tabular-nums">{Math.min(10, s.seen)} / 10</span></div>
-                <Progress value={Math.min(1, s.seen / 10)} tone="gold" className="h-1.5" />
+                <Progress label={s.label + " prediction progress"} value={Math.min(1, s.seen / 10)} tone="gold" className="h-1.5" />
               </div>
             ))}
           </div>
@@ -102,7 +102,7 @@ export function ProgressBody({
                 {d.seen ? <><span className="text-sm font-medium text-ink">{Math.round(d.acc * 100)}%</span> · {d.seen} answered</> : "Not started"}
               </span>
             </div>
-            <Progress value={d.acc} tone={d.seen && d.acc >= 0.7 ? "ok" : d.seen && d.acc < 0.5 ? "red" : "gold"} />
+            <Progress label={d.name + " accuracy"} value={d.acc} tone={d.seen && d.acc >= 0.7 ? "ok" : d.seen && d.acc < 0.5 ? "red" : "gold"} />
           </li>
         ))}
       </ul>
