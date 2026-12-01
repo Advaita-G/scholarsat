@@ -90,7 +90,7 @@ export function ContextStudio() {
         )}
       </div>
       {stage === "clue" && pick !== null && (
-        <Tutor key={lesson.word} item={"word:" + lesson.word} />
+        <Tutor key={lesson.word} item={"word:" + lesson.word} providerPrompt={"Explain how the context clue supports the correct vocabulary word. Use the supplied explanation.\n" + JSON.stringify(lesson)} />
       )}
     </section>
   );

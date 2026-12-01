@@ -3,8 +3,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { userStats } from "@/lib/stats";
-import { counts, QUESTIONS, utcDay } from "@/lib/bank";
-import { getDailyPoll } from "@/lib/daily";
+import { counts, QUESTIONS } from "@/lib/bank";
+import { getDailyPolls } from "@/lib/daily";
 import { DailyPoll } from "@/components/DailyPoll";
 import { ProgressBody } from "@/components/ProgressCard";
 import { db } from "@/lib/db";
@@ -23,8 +23,8 @@ export default async function Dashboard() {
   const DAILY_GOAL = user.study_minutes ? questionsPerDay(user.study_minutes) : DEFAULT_DAILY_GOAL;
   const s = userStats(user.id);
   const c = counts();
-  const polls = { math: getDailyPoll("math", user.id), rw: getDailyPoll("rw", user.id) };
-  const dayNo = utcDay() - 20400; // stable, human-sized daily number
+  const polls = getDailyPolls(user.id);
+  const dayNo = polls.math.day - 20400; // stable, human-sized daily number
   const tests = db.prepare("SELECT id, finished_at, score_rw, score_math FROM tests WHERE user_id = ? ORDER BY id DESC LIMIT 3").all(user.id) as { id: number; finished_at: number | null; score_rw: number | null; score_math: number | null }[];
   const openTest = tests.find((t) => !t.finished_at);
   const daysLeft = user.test_date ? Math.ceil((new Date(user.test_date + "T00:00:00").getTime() - Date.now()) / 86400000) : null;
@@ -152,10 +152,10 @@ export default async function Dashboard() {
               <h2 className="text-[17px] font-medium">Daily goal</h2>
               {today >= DAILY_GOAL && <Badge tone="ok">Done for today</Badge>}
             </div>
-            <div className="mt-4"><Progress value={today / DAILY_GOAL} tone={today >= DAILY_GOAL ? "ok" : "gold"} className="h-9 rounded-xl" /></div>
+            <div className="mt-4"><Progress label="Daily question goal" value={today / DAILY_GOAL} tone={today >= DAILY_GOAL ? "ok" : "gold"} className="h-9 rounded-xl" /></div>
             <div className="mt-3 flex items-end justify-between gap-4">
               <p className="text-sm text-muted"><span className="font-medium text-ink tabular-nums">{Math.min(today, DAILY_GOAL)}</span> / {DAILY_GOAL} questions today</p>
-              <div className="flex h-8 w-40 items-end gap-[3px]" aria-label="Questions answered over the last 14 days">
+              <div className="flex h-8 w-40 items-end gap-[3px]" role="img" aria-label="Questions answered over the last 14 days">
                 {s.activity.map((a) => (
                   <div key={a.day} className={`flex-1 rounded-[3px] ${a.count ? "bg-gold" : "bg-surface-2"}`} style={{ height: `${a.count ? 25 + (a.count / maxAct) * 75 : 18}%` }} title={`${a.count} answered`} />
                 ))}

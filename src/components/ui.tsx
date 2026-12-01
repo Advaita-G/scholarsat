@@ -110,11 +110,12 @@ export function SectionLabel({ children, className = "" }: { children: ReactNode
   return <p className={`eyebrow text-muted ${className}`}>{children}</p>;
 }
 
-export function Progress({ value, tone = "red", className = "h-2" }: { value: number; tone?: "red" | "gold" | "ok"; className?: string }) {
+export function Progress({ value, label, tone = "red", className = "h-2" }: { value: number; label: string; tone?: "red" | "gold" | "ok"; className?: string }) {
   const c = { red: "bg-red", gold: "bg-gold", ok: "bg-ok-500" }[tone];
+  const percent = Math.max(0, Math.min(1, value)) * 100;
   return (
-    <div className={`w-full overflow-hidden rounded-full bg-surface-2 ${className}`} role="progressbar" aria-valuenow={Math.round(value * 100)} aria-valuemin={0} aria-valuemax={100}>
-      <div className={`h-full rounded-full ${value > 0 ? "bar-fill" : ""} ${c}`} style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%` }} />
+    <div className={`w-full overflow-hidden rounded-full bg-surface-2 ${className}`} role="progressbar" aria-label={label} aria-valuenow={Math.round(percent)} aria-valuemin={0} aria-valuemax={100}>
+      <div className={`h-full rounded-full ${value > 0 ? "bar-fill" : ""} ${c}`} style={{ width: `${percent}%` }} />
     </div>
   );
 }

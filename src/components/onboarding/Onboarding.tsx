@@ -56,6 +56,7 @@ export function Onboarding({ signedIn, firstName, initial }: Props) {
   const [notSure, setNotSure] = useState(false);
   const [built, setBuilt] = useState(0); // checklist items done on the plan step
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const [done, setDone] = useState<Set<Step>>(new Set());
   const idx = STEPS.indexOf(step);
   const dates = useMemo(() => upcomingDates(today), [today]);
@@ -121,24 +122,32 @@ export function Onboarding({ signedIn, firstName, initial }: Props) {
 
   /* ---------- saving ---------- */
   const answers = (): OnboardingAnswers => ({ ...a, targetScore: a.targetScore ?? goal });
-  const save = async (to: string) => {
+  const save = async (to: string, skip = false) => {
+    if (saving) return;
     setSaving(true);
-    if (signedIn) {
-      await fetch("/api/onboarding", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(answers()) });
-    } else {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(answers()));
-      } catch {}
-    }
-    router.push(to);
-    router.refresh();
-  };
-  const close = async () => {
-    if (signedIn) {
-      await fetch("/api/onboarding", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ skip: true }) });
-      router.push("/dashboard");
+    setSaveError("");
+    try {
+      if (signedIn) {
+        const response = await fetch("/api/onboarding", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(skip ? { skip: true } : answers()) });
+        if (response.status === 401) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(skip ? { skip: true } : answers()));
+          router.push("/login?next=/onboarding/finish");
+          return;
+        }
+        if (!response.ok) throw new Error();
+      } else {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(answers())); } catch {}
+      }
+      router.push(to);
       router.refresh();
-    } else router.push("/");
+    } catch {
+      setSaveError("Could not save your plan. Try again.");
+      setSaving(false);
+    }
+  };
+  const close = () => {
+    if (signedIn) void save("/dashboard", true);
+    else router.push("/");
   };
 
   /* ---------- the owl's commentary ---------- */
@@ -499,6 +508,7 @@ export function Onboarding({ signedIn, firstName, initial }: Props) {
                     <button type="button" disabled={saving} onClick={() => save("/practice")} className="text-muted hover:text-ink">Keep practicing as a guest</button>
                   )}
                 </div>
+                {saveError && <p role="alert" className="text-sm text-bad">{saveError}</p>}
                 <p className="text-center text-[11px] text-faint">Percentiles and projections are estimates to help you plan, not official College Board data.</p>
               </div>
             </div>
@@ -515,12 +525,12 @@ export function Onboarding({ signedIn, firstName, initial }: Props) {
         <div className="w-[200px] max-sm:w-auto"><Logo href={signedIn ? "/dashboard" : "/"} size={34} /></div>
         <div className="hidden sm:block">{dots}</div>
         <div className="flex w-[200px] justify-end max-sm:w-auto">
-          <button type="button" onClick={close} aria-label="Close onboarding" className="grid h-10 w-10 place-items-center rounded-full bg-bg text-muted shadow-card transition-colors hover:text-ink"><IX className="h-5 w-5" /></button>
+          <button type="button" onClick={close} disabled={saving} aria-label="Close onboarding" className="grid h-10 w-10 place-items-center rounded-full bg-bg text-muted shadow-card transition-colors hover:text-ink"><IX className="h-5 w-5" /></button>
         </div>
       </header>
       <div className="px-5 pb-1 sm:hidden">{dots}</div>
 
-      <main className="flex flex-1 items-center justify-center px-5 pb-12 pt-4 sm:px-8">
+      <main className="flex flex-1 items-center justify-center overflow-x-clip px-5 pb-12 pt-4 sm:px-8">
         {step === "plan" ? (
           planView
         ) : (
@@ -547,6 +557,7 @@ export function Onboarding({ signedIn, firstName, initial }: Props) {
                   {step === "welcome" ? "Let's go" : step === "focus" ? "Build my plan" : "Continue"} <IArrowR className="h-4 w-4" />
                 </Button>
               </footer>
+              {saveError && <p role="alert" className="px-6 pb-4 text-sm text-bad sm:px-7">{saveError}</p>}
             </section>
           </div>
         )}

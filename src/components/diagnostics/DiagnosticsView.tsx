@@ -64,7 +64,8 @@ function ProgressChart({ recs, tests, goal, now }: { recs: AttemptRec[]; tests: 
     const today = dayStart(now);
     const first = recs.length ? dayStart(recs[0].t) : today;
     const n = range === "all" ? Math.max(7, Math.round((today - first) / DAY) + 1) : Number(range);
-    return Array.from({ length: n }, (_, i) => today - (n - 1 - i) * DAY);
+    const date = new Date(today);
+    return Array.from({ length: n }, (_, i) => new Date(date.getFullYear(), date.getMonth(), date.getDate() - (n - 1 - i)).getTime());
   }, [range, recs, now]);
 
   const data = useMemo(() => {
@@ -128,7 +129,7 @@ function ProgressChart({ recs, tests, goal, now }: { recs: AttemptRec[]; tests: 
 
   const readout =
     hover === null
-      ? "Hover a day for details"
+      ? "Select a day for details"
       : mode === "questions"
         ? `${fmtDay(days[hover])}: ${data.correct[hover]} correct, ${data.wrong[hover]} incorrect`
         : `${fmtDay(days[hover])}: ${data.predicted[hover] !== null ? `predicted ${data.predicted[hover]}` : "no prediction yet"}${data.testAt[hover] !== null ? `, test ${data.testAt[hover]}` : ""}`;
@@ -143,9 +144,9 @@ function ProgressChart({ recs, tests, goal, now }: { recs: AttemptRec[]; tests: 
           ) : (
             <Link href="/settings" className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong px-3 py-1.5 text-[13px] text-muted hover:text-ink"><IStar className="h-4 w-4" /> Set a goal</Link>
           )}
-          <div className="inline-flex rounded-lg bg-surface-2 p-0.5" role="tablist" aria-label="Chart view">
+          <div className="inline-flex rounded-lg bg-surface-2 p-0.5" role="group" aria-label="Chart view">
             {(["questions", "score"] as const).map((m) => (
-              <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={`rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors ${mode === m ? "bg-bg text-red shadow-card" : "text-muted hover:text-ink"}`}>{m === "questions" ? "Questions" : "SAT score"}</button>
+              <button key={m} aria-pressed={mode === m} onClick={() => setMode(m)} className={`rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors ${mode === m ? "bg-bg text-red shadow-card" : "text-muted hover:text-ink"}`}>{m === "questions" ? "Questions" : "SAT score"}</button>
             ))}
           </div>
         </div>
@@ -166,9 +167,9 @@ function ProgressChart({ recs, tests, goal, now }: { recs: AttemptRec[]; tests: 
             </>
           )}
         </ul>
-        <div className="inline-flex rounded-lg bg-surface-2 p-0.5" role="tablist" aria-label="Time range">
+        <div className="inline-flex rounded-lg bg-surface-2 p-0.5" role="group" aria-label="Time range">
           {RANGES.map((r) => (
-            <button key={r.key} role="tab" aria-selected={range === r.key} onClick={() => setRange(r.key)} className={`rounded-md px-2.5 py-1.5 text-[12px] font-medium whitespace-nowrap transition-colors sm:px-3 sm:text-[13px] ${range === r.key ? "bg-bg text-red shadow-card" : "text-muted hover:text-ink"}`}><span className="sm:hidden">{r.short}</span><span className="hidden sm:inline">{r.label}</span></button>
+            <button key={r.key} aria-pressed={range === r.key} onClick={() => { setRange(r.key); setHover(null); }} className={`rounded-md px-2.5 py-1.5 text-[12px] font-medium whitespace-nowrap transition-colors sm:px-3 sm:text-[13px] ${range === r.key ? "bg-bg text-red shadow-card" : "text-muted hover:text-ink"}`}><span className="sm:hidden">{r.short}</span><span className="hidden sm:inline">{r.label}</span></button>
           ))}
         </div>
       </div>
@@ -176,7 +177,12 @@ function ProgressChart({ recs, tests, goal, now }: { recs: AttemptRec[]; tests: 
       <p className="mt-3 h-5 text-[13px] text-muted tabular-nums" aria-live="polite">{readout}</p>
 
       <div className="relative">
-        <svg viewBox={`0 0 ${W} ${H}`} className="block w-full" role="img" aria-label={mode === "questions" ? "Questions answered per day" : "Predicted SAT score over time"} onMouseLeave={() => setHover(null)}>
+        <svg viewBox={`0 0 ${W} ${H}`} className="block w-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-red" role="group" tabIndex={0} aria-label={(mode === "questions" ? "Questions answered per day" : "Predicted SAT score over time") + ". Use the left and right arrow keys to select a day."} onMouseLeave={() => setHover(null)} onKeyDown={(event) => {
+            const move = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
+            if (!move) return;
+            event.preventDefault();
+            setHover((previous) => previous === null ? n - 1 : Math.max(0, Math.min(n - 1, previous + move)));
+          }}>
           {/* grid + y axis */}
           {(mode === "questions" ? [0, 1, 2, 3, 4].map((i) => ({ v: i * qStep, y: yQ(i * qStep) })) : Array.from({ length: Math.round((sHi - sLo) / 100) + 1 }, (_, i) => ({ v: sLo + i * 100, y: yS(sLo + i * 100) })).filter((_, i, a) => a.length <= 8 || i % 2 === 0)).map((g) => (
             <g key={g.v}>
@@ -415,7 +421,7 @@ export function DiagnosticsView(p: Props) {
                 {(["rw", "math"] as const).map((k) => (
                   <div key={k}>
                     <div className="mb-1 flex justify-between text-xs text-muted"><span>{SECTION_LABEL[k]}</span><span className="tabular-nums">{Math.min(MIN_FOR_PREDICTION, p.seen[k])} / {MIN_FOR_PREDICTION}</span></div>
-                    <Progress value={Math.min(1, p.seen[k] / MIN_FOR_PREDICTION)} tone="gold" className="h-1.5" />
+                    <Progress label={SECTION_LABEL[k] + " prediction progress"} value={Math.min(1, p.seen[k] / MIN_FOR_PREDICTION)} tone="gold" className="h-1.5" />
                   </div>
                 ))}
               </div>
@@ -437,7 +443,7 @@ export function DiagnosticsView(p: Props) {
 
         <div className="col-span-2 rounded-2xl border border-line bg-bg p-4 shadow-card sm:col-span-1 sm:p-5">
           <p className="text-sm text-muted">Weakest Skills</p>
-          <SkillList items={p.weakest} empty="No data yet. Answer 3 questions in a skill." tone="bad" />
+          <SkillList items={p.weakest} empty={p.strongest.length ? "Answer 3 questions in another skill to compare." : "No data yet. Answer 3 questions in a skill."} tone="bad" />
         </div>
       </div>
 
@@ -458,7 +464,7 @@ export function CalculatorButton() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button onClick={() => setOpen(true)} size="lg"><ICalc className="h-5 w-5" /> SAT Score Calculator</Button>
+      <Button onClick={() => setOpen(true)} className="min-h-11"><ICalc className="h-5 w-5" aria-hidden="true" /> Score calculator</Button>
       <ScoreCalculator open={open} onClose={() => setOpen(false)} />
     </>
   );

@@ -32,6 +32,7 @@ export function AuthForm({ mode, google, error, next }: { mode: "login" | "signu
   const [busy, setBusy] = useState(false);
   const [show, setShow] = useState(false);
   const dest = next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
+  const nextQuery = next && dest !== "/dashboard" ? `?next=${encodeURIComponent(dest)}` : "";
 
   return (
     <div className="grid gap-6">
@@ -52,17 +53,23 @@ export function AuthForm({ mode, google, error, next }: { mode: "login" | "signu
         className="grid gap-5"
         onSubmit={async (e) => {
           e.preventDefault();
+          if (busy) return;
           setBusy(true);
           setErr("");
           const body = Object.fromEntries(new FormData(e.currentTarget));
-          const r = await fetch(`/api/auth/${mode}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-          if (r.ok) {
-            router.push(dest);
-            router.refresh();
-          } else {
-            setErr((await r.json()).error ?? "Something went wrong.");
-            setBusy(false);
+          try {
+            const r = await fetch(`/api/auth/${mode}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+            if (r.ok) {
+              router.push(dest);
+              router.refresh();
+              return;
+            }
+            const data = await r.json().catch(() => null);
+            setErr(typeof data?.error === "string" ? data.error : "Could not connect. Try again.");
+          } catch {
+            setErr("Could not connect. Try again.");
           }
+          setBusy(false);
         }}
       >
         {mode === "signup" && (
@@ -99,9 +106,9 @@ export function AuthForm({ mode, google, error, next }: { mode: "login" | "signu
       </form>
       <p className="text-center text-sm text-muted">
         {mode === "login" ? (
-          <>New to ScholarSAT? <Link href="/signup" className="font-medium text-red hover:underline">Create an account</Link></>
+          <>New to ScholarSAT? <Link href={`/signup${nextQuery}`} className="font-medium text-red hover:underline">Create an account</Link></>
         ) : (
-          <>Already have an account? <Link href="/login" className="font-medium text-red hover:underline">Log in</Link></>
+          <>Already have an account? <Link href={`/login${nextQuery}`} className="font-medium text-red hover:underline">Log in</Link></>
         )}
       </p>
     </div>

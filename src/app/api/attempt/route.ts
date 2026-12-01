@@ -5,7 +5,7 @@ import { bad, json } from "@/lib/http";
 
 export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
-  const q = BY_ID.get(String(body.id ?? ""));
+  const q = BY_ID.get(String(body?.id ?? ""));
   if (!q) return bad("Unknown question", 404);
   const response = String(body.response ?? "").slice(0, 20);
   if (!response) return bad("No answer given");

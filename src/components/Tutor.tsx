@@ -1,157 +1,206 @@
 "use client";
+
 import {
   createContext,
-  useContext,
   useCallback,
+  useContext,
   useEffect,
-  useState,
   useRef,
+  useState,
   type ReactNode,
 } from "react";
 
 import { useAiConfig } from "@/lib/use-ai-config";
-import { AiAsk } from "./AiAsk";
 import { TUTOR_SYSTEM } from "@/lib/ai-prompts";
-import { IArrowR, ICheck, IChevD, IKey, ILink, ISparkle } from "./icons";
+import { AiAsk } from "./AiAsk";
+import { AiConnect } from "./AiConnect";
+import { IArrowR, IChevD, ISparkle } from "./icons";
 import "./study-connection.css";
 
+type Mode = "key" | "provider" | "plan";
+type PlanStatus = "checking" | "connected" | "disconnected" | "error";
+
 const Credentials = createContext<{
-  mode: string;
-  setMode: (mode: string) => void;
+  mode: Mode;
+  setMode: (mode: Mode) => void;
   key: string;
   setKey: (key: string) => void;
+  planOrigin: string | null;
+  plan: PlanStatus;
+  refreshPlan: () => Promise<void>;
 } | null>(null);
 
 export function useTutorConnection() { return useContext(Credentials)!; }
 
-export function TutorSession({ children }: { children: ReactNode }) {
+export function TutorSession({ children, planOrigin }: { children: ReactNode; planOrigin: string | null }) {
   const config = useAiConfig();
-  const [preference, updateMode] = useState<string | null>(null);
-  const mode = preference ?? (config ? "provider" : "plan");
+  const [preference, updateMode] = useState<Mode | null>(null);
+  const [key, setKey] = useState("");
+  const [plan, setPlan] = useState<PlanStatus>("checking");
+  const planRequest = useRef<AbortController | null>(null);
+  const mode = preference ?? (config ? "provider" : planOrigin ? "plan" : "key");
+
   useEffect(() => {
     try {
       const saved = sessionStorage.getItem("ss_tutor_mode");
-      if (saved && ["plan", "key", "provider"].includes(saved)) updateMode(saved);
-    } catch { /* Private browsing can disable storage. */ }
-  }, []);
-  const setMode = useCallback((value: string) => {
+      if (saved === "key" || saved === "provider" || (saved === "plan" && planOrigin)) updateMode(saved);
+    } catch { /* Tab state still works. */ }
+  }, [planOrigin]);
+
+  const setMode = useCallback((value: Mode) => {
+    if (value === "plan" && !planOrigin) return;
     updateMode(value);
     try { sessionStorage.setItem("ss_tutor_mode", value); } catch { /* Tab state still works. */ }
-  },[]);
-  const [key, setKey] = useState("");
-  return (
-    <Credentials.Provider value={{ mode, setMode, key, setKey }}>
-      {children}
-    </Credentials.Provider>
-  );
+  }, [planOrigin]);
+
+  const refreshPlan = useCallback(async () => {
+    if (!planOrigin) return;
+    planRequest.current?.abort();
+    const request = new AbortController();
+    planRequest.current = request;
+    try {
+      const response = await fetch("/api/study/connect", { cache: "no-store", signal: request.signal });
+      if (!response.ok) throw new Error();
+      const { connected } = await response.json();
+      if (!request.signal.aborted) setPlan(connected ? "connected" : "disconnected");
+    } catch {
+      if (!request.signal.aborted) setPlan("error");
+    }
+  }, [planOrigin]);
+
+  useEffect(() => {
+    if (mode !== "plan") return;
+    void refreshPlan();
+    window.addEventListener("focus", refreshPlan);
+    return () => {
+      window.removeEventListener("focus", refreshPlan);
+    };
+  }, [mode, refreshPlan]);
+
+  return <Credentials.Provider value={{ mode, setMode, key, setKey, planOrigin, plan, refreshPlan }}>{children}</Credentials.Provider>;
 }
 
-export function Tutor({ item, hint = false, expanded = false, providerPrompt }: { item: string; hint?: boolean; expanded?: boolean; providerPrompt?: string }) {
-  const [open, setOpen] = useState(expanded);
-  const { mode: preferredMode, setMode, key, setKey } = useTutorConnection();
-  const mode = preferredMode === "provider" && !providerPrompt ? "plan" : preferredMode;
-  const [connected, setConnected] = useState<boolean | null>(null);
+export function Tutor({ item, hint = false, expanded = false, providerPrompt, setupOnly = false }: {
+  item: string;
+  hint?: boolean;
+  expanded?: boolean;
+  providerPrompt?: string;
+  setupOnly?: boolean;
+}) {
+  const { mode: preferredMode, setMode, key, setKey, planOrigin, plan, refreshPlan } = useTutorConnection();
+  const allowProvider = Boolean(providerPrompt || setupOnly);
+  const mode = preferredMode === "provider" && !allowProvider ? (planOrigin ? "plan" : "key") : preferredMode;
   const [waiting, setWaiting] = useState(false);
-  const [connectionError, setConnectionError] = useState(false);
-  const [origin, setOrigin] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
-  const refresh = useCallback(async () => {
-    try {
-      const response = await fetch("/api/study/connect", { cache: "no-store" });
-      if (!response.ok) throw new Error();
-      const state = await response.json();
-      setConnected(state.connected);
-      setConnectionError(false);
-      if (state.connected) setWaiting(false);
-      setOrigin(state.origin);
-    } catch {
-      setConnectionError(true);
-    }
-  }, []);
+  const [reply, setReply] = useState<{ text: string; error: boolean } | null>(null);
+  const [draftKey, setDraftKey] = useState("");
+  const pending = useRef<AbortController | null>(null);
+  const connected = plan === "connected";
+
   useEffect(() => {
-    if (!open) return;
-    void refresh();
-    window.addEventListener("focus", refresh);
-    return () => window.removeEventListener("focus", refresh);
-  }, [open, mode, refresh]);
-  useEffect(() => {
-    if (!waiting || !open) return;
-    const timer = window.setInterval(refresh, 3000);
+    if (!waiting || connected) return;
+    const timer = window.setInterval(refreshPlan, 3000);
     const timeout = window.setTimeout(() => setWaiting(false), 120000);
     return () => { clearInterval(timer); clearTimeout(timeout); };
-  }, [waiting, open, refresh]);
-  const pending = useRef<AbortController | null>(null);
+  }, [waiting, connected, refreshPlan]);
   useEffect(() => () => pending.current?.abort(), []);
+
   async function explain() {
     if (pending.current) return;
     const controller = new AbortController();
     pending.current = controller;
     setBusy(true);
-    setMessage("");
+    setReply(null);
     try {
       const response = await fetch("/api/study/tutor", {
         method: "POST",
         signal: controller.signal,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          item,
-          task: hint ? "hint" : "explain",
-          mode,
-          key: mode === "key" ? key : undefined,
-        }),
+        body: JSON.stringify({ item, task: hint ? "hint" : "explain", mode, key: mode === "key" ? key : undefined }),
       });
       const data = await response.json();
-      setMessage(response.ok ? data.explanation : data.error);
-      if (response.status === 401) await refresh();
+      setReply({ text: response.ok ? data.explanation : data.error, error: !response.ok });
+      if (response.status === 401 && mode === "plan") { setWaiting(false); await refreshPlan(); }
     } catch {
-      if (!controller.signal.aborted) setMessage("Could not reach the tutor. Try again.");
+      if (!controller.signal.aborted) setReply({ text: "Could not reach the tutor. Try again.", error: true });
     } finally {
       pending.current = null;
       if (!controller.signal.aborted) setBusy(false);
     }
   }
-  const modeNames: Record<string,string> = {plan:"My ChatGPT plan", key:"OpenAI API key", provider:"Other AI providers"};
-  const status = mode === "key" ? (key.trim() ? "Key entered in this tab" : "Enter a key below") : mode === "provider" ? "Use a provider key" : connectionError ? "Connection check failed" : connected === null ? "Checking connection…" : connected ? "Connected" : waiting ? "Waiting for sign-in…" : "Sign-in required";
-  const Icon = mode === "key" ? IKey : mode === "plan" && connected ? ICheck : ILink;
-  const localTab = typeof window !== "undefined" && origin === window.location.origin;
-  const select = (next: string) => { setMode(next); setWaiting(false); setMessage(""); };
+
   const askLabel = hint ? "Give me a hint" : "Explain this answer";
+  const localTab = typeof window !== "undefined" && planOrigin === window.location.origin;
   return (
-    <details className="tutor study-tutor" open={open} onToggle={e => setOpen(e.currentTarget.open)} onKeyDown={e => e.stopPropagation()}>
-      <summary><ISparkle /> AI tutor <IChevD /></summary>
+    <details className="tutor study-tutor" open={expanded || undefined} onKeyDown={e => e.stopPropagation()}>
+      <summary><ISparkle aria-hidden="true" /> {setupOnly ? "Connect an AI service" : expanded ? (hint ? "Get a hint" : "Discuss your answer") : "AI tutor"} <IChevD aria-hidden="true" /></summary>
       <div className="tutor-body">
         <label className="connection-label">
           Connection
-          <span className="connection-pick">
-            <Icon /><span aria-hidden="true"><strong>{modeNames[mode]}</strong><small>{status}</small></span><IChevD />
-            <select aria-label="Connection" value={mode} disabled={busy} onChange={e=>select(e.target.value)}>
-              <option value="plan">My ChatGPT plan</option><option value="key">OpenAI API key</option>
-              {providerPrompt && <option value="provider">Other AI providers</option>}
-            </select>
-          </span>
+          <select aria-label="Connection" className="connection-pick" value={mode} disabled={busy} onChange={e => {
+            setMode(e.target.value as Mode);
+            setWaiting(false);
+            setReply(null);
+            setDraftKey("");
+          }}>
+            {planOrigin && <option value="plan">My ChatGPT plan</option>}
+            <option value="key">OpenAI API key</option>
+            {allowProvider && <option value="provider">Other provider API key</option>}
+          </select>
         </label>
-        <div className="connection-view" key={mode}>
-          {mode === "provider" && providerPrompt ? <AiAsk label={askLabel} system={TUTOR_SYSTEM} prompt={providerPrompt}/> : <>
-            <p className="connection-note">{mode === "key" ? "This tab holds your key in memory. ScholarSAT forwards it to OpenAI when you ask for help. OpenAI API billing applies." : connected ? "Hints and explanations use your connected ChatGPT plan." : waiting ? "Finish signing in to OpenAI in the other tab, then return to this exercise." : "Sign in with OpenAI to use your ChatGPT plan for hints and explanations."}</p>
-            {mode === "key" && <label className="connection-key">OpenAI API key<input type="password" autoComplete="off" spellCheck={false} value={key} onChange={e=>setKey(e.target.value)}/></label>}
-            {mode === "plan" && !connected ? connectionError ? <button onClick={refresh}>Retry connection check</button> : connected !== null && (localTab ?
-              <form method="POST" action="/api/study/connect" target="_blank" rel="noopener" onSubmit={()=>{ setMode("plan"); setWaiting(true); }}>
-                <button className="tutor-ask">{waiting ? "Restart sign-in" : "Continue with ChatGPT"} <IArrowR /></button>
-              </form> : origin ? <a className="connection-link" href={origin+window.location.pathname+window.location.search}>Open the local preview to connect <IArrowR /></a> : <p>ChatGPT plan connections require the local edition.</p>)
-              : <button className="tutor-ask" data-ask disabled={busy || (mode==="key" && !key.trim())} onClick={()=>explain()}>{busy ? "Thinking…" : askLabel}{!busy && <IArrowR />}</button>}
-          </>}
-        </div>
-        <div className="connection-foot">
-          {mode === "plan" && connected && <button type="button" className="connection-link" disabled={busy} onClick={async()=>{
-            try {
-              const r = await fetch("/api/study/connect",{method:"DELETE"});
-              if(!r.ok) throw new Error();
-              setConnected(false); setWaiting(false); setMessage("ChatGPT disconnected.");
-            } catch { setMessage("Could not disconnect. Try again."); }
-          }}>Disconnect ChatGPT</button>}
-        </div>
-        <p role="status" aria-live="polite" className="connection-answer whitespace-pre-line">{message}</p>
+
+        {mode === "provider" ? (setupOnly ? <AiConnect /> : providerPrompt && <AiAsk label={askLabel} system={TUTOR_SYSTEM} prompt={providerPrompt} />) : (
+          <div className="connection-view" key={mode}>
+            {mode === "key" && (key ? (
+              <div className="connection-foot"><span>Key ready in this tab</span>
+                <button type="button" className="connection-link" disabled={busy} onClick={() => { setKey(""); setReply(null); }}>Remove key</button>
+              </div>
+            ) : (
+              <form onSubmit={e => {
+                e.preventDefault();
+                if (!draftKey.trim()) return;
+                setKey(draftKey.trim());
+                setDraftKey("");
+              }} className="connection-view">
+                <p className="connection-note">Enter a personal OpenAI API key to use this tutor. OpenAI API billing applies.</p>
+                <label className="connection-key">OpenAI API key
+                  <input type="password" autoComplete="off" spellCheck={false} maxLength={2048}
+                    value={draftKey} onChange={e => setDraftKey(e.target.value)} />
+                </label>
+                <button className="tutor-ask" disabled={!draftKey.trim()}>Use this key</button>
+              </form>
+            ))}
+
+            {mode === "plan" && (connected ? <p className="connection-note" role="status">Connected</p> : (
+              <>
+                <p className="connection-note" role="status">{plan === "checking" ? "Checking connection…" : plan === "error" ? "Could not check your connection." : waiting ? "Finish signing in in the other tab." : "Connect your ChatGPT plan to use this tutor."}</p>
+                {plan === "error" ? <button type="button" className="connection-link" onClick={refreshPlan}>Retry connection check</button> : plan !== "checking" && (localTab ? (
+                  <form method="POST" action="/api/study/connect" target="_blank" rel="noopener" onSubmit={() => setWaiting(true)}>
+                    <button className="tutor-ask">{waiting ? "Restart sign-in" : "Continue with ChatGPT"} <IArrowR aria-hidden="true" /></button>
+                  </form>
+                ) : planOrigin && <a className="connection-link" href={planOrigin}>Open the local preview <IArrowR aria-hidden="true" /></a>)}
+              </>
+            ))}
+
+            {!setupOnly && (mode === "key" && key || mode === "plan" && connected) && (
+              <button type="button" className="tutor-ask" disabled={busy} onClick={explain}>
+                {busy ? "Getting help…" : reply?.error ? "Try again" : askLabel}
+                {!busy && <IArrowR aria-hidden="true" />}
+              </button>
+            )}
+
+            {mode === "plan" && connected && <button type="button" className="connection-link" disabled={busy} onClick={async () => {
+              try {
+                const response = await fetch("/api/study/connect", { method: "DELETE" });
+                if (!response.ok) throw new Error();
+                setWaiting(false);
+                await refreshPlan();
+                setReply({ text: "ChatGPT disconnected.", error: false });
+              } catch { setReply({ text: "Could not disconnect. Try again.", error: true }); }
+            }}>Disconnect ChatGPT</button>}
+          </div>
+        )}
+        {reply && <p role={reply.error ? "alert" : "status"} className="connection-answer whitespace-pre-line">{reply.text}</p>}
       </div>
     </details>
   );

@@ -39,7 +39,7 @@ const verify = async () => {
         }
       }
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), String(width));
-      assert.equal(await page.getByRole("link", {name:"Resources",exact:true}).count(), 0);
+      assert.equal(await page.getByRole("link", {name:"Resources",exact:true}).count(), width >= 1024 ? 1 : 0);
     }
     await page.locator(".skill-select").first().click();
     await page.getByRole("button", {name:"Practice selected"}).click();
@@ -57,10 +57,10 @@ const verify = async () => {
     await page.goto("/tutor?section=math");
     const tutor = page.locator(".guided-margin .tutor");
     await tutor.locator("summary").click();
-    await page.getByRole("link",{name:"Get a hint"}).click();
+    await page.getByRole("link",{name:"Go to AI hint"}).click();
     await tutor.getByLabel("Connection").waitFor();
     await tutor.getByLabel("Connection").selectOption("key");
-    assert.ok(await tutor.getByRole("button", {name:"Give me a hint"}).isDisabled());
+    assert.ok(await tutor.getByRole("button", {name:"Use this key"}).isDisabled());
     await tutor.getByLabel("Connection").selectOption("provider");
     await tutor.getByRole("button", {name:/set up free AI/i}).click();
     await tutor.getByText("Google Gemini", {exact:true}).first().waitFor();

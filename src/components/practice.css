@@ -45,7 +45,7 @@
 .level-breakdown th:first-child { text-align:left; }
 @media (hover:hover) and (pointer:fine) {
   .topic-index a:hover, .skill-domain li:hover { background:var(--surface); }
-  .skill-start:hover, .topic-start:hover { text-decoration:underline; }
+  .skill-start:hover { text-decoration:underline; }
   .tutor-invite:hover { border-color:var(--red); }
 }
 @media (prefers-reduced-motion:no-preference) and (pointer:fine) {
@@ -99,7 +99,6 @@
 .session-size select { color:var(--ink); background:var(--bg); border:1px solid var(--line-strong); border-radius:8px; min-height:42px; padding:6px 9px; }
 .practice-controls + .practice-spread { margin-top:17px; }
 .topic-start { padding-inline:13px; min-height:42px; color:white; background:var(--accent-fill); border-radius:8px; }
-.topic-start:hover { text-decoration:none; }
 .skill-domain { border-radius:16px; box-shadow:var(--shadow-card,0 1px 2px #0001); }
 .skill-select { min-width:0; }
 .skill-select small { font-size:13px; }
@@ -127,7 +126,7 @@
 .quick-practice { min-height:42px; display:inline-flex; align-items:center; gap:9px; padding:0 15px; background:var(--accent-fill); color:#fff; border-radius:8px; font-size:15px; font-weight:620; }
 .quick-practice svg,.exercise-hint-link svg { width:16px; height:16px; }
 .exercise-hint-link { display:inline-flex; align-items:center; gap:6px; min-height:44px; margin:-8px 0 5px; color:var(--red); font-size:14px; font-weight:570; }
-@media(hover:hover) and (pointer:fine){.exercise-hint-link:hover{text-decoration:underline;text-underline-offset:3px}.quick-practice:hover{filter:brightness(1.08)}}
+@media(hover:hover) and (pointer:fine){.exercise-hint-link:hover{text-decoration:underline;text-underline-offset:3px}.quick-practice:hover,.topic-start:hover{filter:brightness(1.12)}}
 @media(prefers-reduced-motion:no-preference){html:not(.reduce-motion) .quick-practice{transition:transform 120ms var(--ease-out)}html:not(.reduce-motion) .quick-practice:active{transform:scale(.98)}}
 .compact-topic { display:none; }
 @media(max-width:680px){

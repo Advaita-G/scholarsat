@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "./db";
-import { dailyQuestion, utcDay } from "./bank";
+import { dailyQuestion } from "./bank";
 import type { Section } from "./types";
 
 export type DailyReveal = {
@@ -17,11 +17,11 @@ export type DailyReveal = {
  * The answer and explanation for today's daily question, but ONLY for a viewer who has already
  * voted on it. Anyone who hasn't voted gets null, so the poll stays honest.
  */
-export function getDailyReveal(section: Section, userId: number): DailyReveal | null {
+export function getDailyReveal(section: Section, userId: number, day: number): DailyReveal | null {
   const row = db
     .prepare("SELECT choice FROM daily_votes WHERE day = ? AND section = ? AND user_id = ?")
-    .get(utcDay(), section, userId) as { choice: string } | undefined;
+    .get(day, section, userId) as { choice: string } | undefined;
   if (!row) return null;
-  const q = dailyQuestion(section);
+  const q = dailyQuestion(section, day);
   return { answer: q.answer, explanation: q.explanation, correct: row.choice === q.answer, mine: row.choice };
 }

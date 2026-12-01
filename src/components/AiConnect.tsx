@@ -104,7 +104,7 @@ export function AiConnect({ onConnected }: { onConnected?: (cfg: AiConfig) => vo
         if (e.key === "Enter") e.stopPropagation();
       }}
     >
-      <fieldset className="grid gap-3">
+      <fieldset className="grid gap-3" disabled={busy}>
         <legend className="text-sm font-medium text-ink">1. Pick a service</legend>
         <p className="text-xs text-muted">Don&apos;t want to pay? Pick Groq or Google Gemini. Both have free plans.</p>
         <div className="grid gap-2.5 sm:grid-cols-2">
@@ -122,6 +122,8 @@ export function AiConnect({ onConnected }: { onConnected?: (cfg: AiConfig) => vo
                   checked={provider === id}
                   onChange={() => {
                     setProvider(id);
+                    setKeyInput("");
+                    setShow(false);
                     setModel("");
                     setModels([]);
                     setStatus({ kind: "idle", msg: "" });
@@ -171,6 +173,7 @@ export function AiConnect({ onConnected }: { onConnected?: (cfg: AiConfig) => vo
             id={`${uid}-key`}
             type={show ? "text" : "password"}
             value={keyInput}
+            disabled={busy}
             onChange={(e) => {
               setKeyInput(e.target.value);
               if (status.kind === "err") setStatus({ kind: "idle", msg: "" });
@@ -186,6 +189,7 @@ export function AiConnect({ onConnected }: { onConnected?: (cfg: AiConfig) => vo
             type="button"
             onClick={() => setShow((v) => !v)}
             aria-pressed={show}
+            disabled={busy}
             className="shrink-0 rounded-xl border border-line-strong px-3 text-sm text-muted transition-colors hover:text-ink"
           >
             {show ? "Hide" : "Show"}
@@ -202,7 +206,7 @@ export function AiConnect({ onConnected }: { onConnected?: (cfg: AiConfig) => vo
         <summary className="cursor-pointer select-none font-medium text-ink-2">Advanced</summary>
         <div className="mt-3 grid gap-2">
           <label htmlFor={`${uid}-model`} className="text-xs text-muted">Choose the AI model yourself. Leave this empty and ScholarSAT picks a good one. Most people never need this.</label>
-          <input id={`${uid}-model`} list={`${uid}-models`} value={model} onChange={(e) => setModel(e.target.value)} placeholder="Automatic" spellCheck={false} autoComplete="off" className={inputCls} />
+          <input id={`${uid}-model`} list={`${uid}-models`} disabled={busy} value={model} onChange={(e) => setModel(e.target.value)} placeholder="Automatic" spellCheck={false} autoComplete="off" className={inputCls} />
           <datalist id={`${uid}-models`}>{models.map((m) => <option key={m} value={m} />)}</datalist>
         </div>
       </details>

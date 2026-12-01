@@ -24,7 +24,6 @@ export default async function TutorPage({ searchParams }: { searchParams: Promis
     <div className="tutor-workbook animate-rise">
       <PageTitle
         title="AI tutor"
-        sub="Work a question, ask for a hint when you're stuck, then have it explained after you answer."
         action={<Link href={nextHref} scroll={false} className="tutor-invite"><IRefresh />Another question</Link>}
       />
       <nav className="subject-switch" aria-label="Tutor subject">

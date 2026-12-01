@@ -15,25 +15,25 @@
 .tutor.study-tutor[open] > summary svg:last-child { transform: rotate(180deg); }
 .tutor.study-tutor .tutor-body { display: grid; gap: 12px; padding: 0 18px 18px; }
 .tutor.study-tutor .tutor-body > * { margin: 0; }
-.tutor.study-tutor .connection-label { display: grid; gap: 6px; color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; }
-.connection-pick { position: relative; display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; text-transform: none; letter-spacing: 0; }
-.connection-pick > svg:first-child { width: 20px; height: 20px; color: var(--red); }
-.connection-pick > svg:last-of-type { width: 16px; height: 16px; color: var(--muted); }
-.connection-pick select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-.connection-pick:focus-within { outline: 2px solid var(--red); outline-offset: 2px; }
-.connection-pick strong { display: block; font-size: 15px; font-weight: 500; color: var(--ink); line-height: 1.25; }
-.connection-pick small { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: var(--muted); }
-.tutor.study-tutor .connection-note { color: var(--muted); font-size: 14px; line-height: 1.5; }
+.tutor.study-tutor .connection-label,
+.tutor.study-tutor .connection-key { display: grid; gap: 6px; color: var(--ink); font-size: 14px; font-weight: 500; }
+.connection-pick { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--bg); color: var(--ink); font-size: 16px; }
+.connection-pick:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.tutor.study-tutor .connection-view { display: grid; gap: 12px; }
+.tutor.study-tutor .connection-note { color: var(--ink-2); font-size: 15px; line-height: 1.5; }
+.guided-margin .tutor.study-tutor { margin-top: 0; border: 0; border-top: 2px solid var(--accent-fill); border-radius: 0; box-shadow: none; background: transparent; }
+.guided-margin .tutor.study-tutor > summary { padding-inline: 0; }
+.guided-margin .tutor.study-tutor .tutor-body { padding-inline: 0; }
 .tutor.study-tutor .tutor-ask { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 46px; padding: 0 16px; border-radius: 12px; font-weight: 500; background: var(--accent-fill); color: #fff; border: 0; border-bottom: 3px solid var(--red-700); }
 .tutor.study-tutor .tutor-ask:disabled { opacity: .55; cursor: not-allowed; }
 .tutor.study-tutor .tutor-ask svg, .connection-link svg { width: 16px; height: 16px; }
 .tutor.study-tutor button.connection-link, .tutor.study-tutor a.connection-link { border: 0; padding: 8px 0; min-height: 44px; display: inline-flex; align-items: center; gap: 7px; color: var(--red); text-decoration: none; font-weight: 500; }
 .tutor.study-tutor .connection-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
 .tutor.study-tutor .connection-foot:empty { display: none; }
-.tutor.study-tutor .connection-key { display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
 .tutor.study-tutor .connection-key input { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--bg); color: var(--ink); font-size: 16px; }
 .tutor.study-tutor .connection-answer { color: var(--ink); line-height: 1.6; font-size: 15px; overflow-wrap: anywhere; }
-.tutor.study-tutor .connection-answer:not(:empty) { padding: 14px 16px; border-radius: 12px; background: var(--red-50); border: 1px solid var(--line); }
+.tutor.study-tutor .connection-answer { padding-block: 12px; border-top: 1px solid var(--line); }
+.tutor.study-tutor .connection-answer[role="alert"] { color: var(--bad); }
 @media (hover:hover) and (pointer:fine) {
   .connection-pick:hover { border-color: var(--line-strong); }
   .tutor.study-tutor > summary:hover { background: var(--surface); }

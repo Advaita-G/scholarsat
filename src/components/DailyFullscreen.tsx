@@ -1,5 +1,7 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useDailyCountdown } from "./use-daily-countdown";
 import { useEffect, useState } from "react";
 import type { DailyPollData } from "@/lib/daily";
 import { SECTION_LABEL, type Section } from "@/lib/types";
@@ -11,21 +13,10 @@ import { Owl } from "./Owl";
 import { Button, DiffBadge, LinkButton } from "./ui";
 import { ICalc, ICheck, IFormula, IList, IX } from "./icons";
 
-function useCountdown(resetsAt: number) {
-  const [left, setLeft] = useState<number | null>(null);
-  useEffect(() => {
-    const tick = () => setLeft(Math.max(0, resetsAt - Date.now()));
-    tick();
-    const t = setInterval(tick, 30_000);
-    return () => clearInterval(t);
-  }, [resetsAt]);
-  if (left === null) return "";
-  const h = Math.floor(left / 3600000), m = Math.floor((left % 3600000) / 60000);
-  return h > 0 ? `${h}h ${m}m` : `${m}m`;
-}
-
 /** The daily question as a full-screen poll: pick an answer, vote, see what everyone else picked. Never shows the answer. */
 export function DailyFullscreen({ initial, section, dayNo }: { initial: Record<Section, DailyPollData>; section: Section; dayNo: number }) {
+  const router = useRouter();
+  const [stale, setStale] = useState(false);
   const [data, setData] = useState(initial);
   const [pick, setPick] = useState("");
   const [busy, setBusy] = useState(false);
@@ -35,28 +26,48 @@ export function DailyFullscreen({ initial, section, dayNo }: { initial: Record<S
   const p = data[section];
   const q = p.question;
   const voted = p.mine !== null;
-  const countdown = useCountdown(p.resetsAt);
-  const split = !!(q.passage || q.table);
+  const { countdown, expired } = useDailyCountdown(p.resetsAt);
+  const rolledOver = expired || stale;
+  const split = !!(q.passage || q.passage2 || q.table);
   const other: Section = section === "math" ? "rw" : "math";
 
   const vote = async () => {
-    if (!pick || voted || busy) return;
+    if (!pick || voted || busy || rolledOver) return;
     setBusy(true);
     setErr("");
-    const r = await fetch("/api/daily", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ section, choice: pick }) });
-    if (r.ok) {
+    try {
+      const r = await fetch("/api/daily", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ section, choice: pick, day: p.day }),
+      });
+      if (r.status === 409) {
+        setStale(true);
+        router.refresh();
+        return;
+      }
+      if (r.status === 401) {
+        setErr("Your session ended. Sign in again to vote.");
+        return;
+      }
+      if (!r.ok) throw new Error();
       const next = (await r.json()) as DailyPollData;
       setData((d) => ({ ...d, [section]: next }));
-    } else setErr("Couldn't save your vote. Try again.");
-    setBusy(false);
+    } catch {
+      setErr("Could not save your vote. Try again.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (voted) return;
+      if (voted || busy || rolledOver || refOpen || listOpen || e.defaultPrevented || e.repeat ||
+          e.altKey || e.ctrlKey || e.metaKey ||
+          (e.target instanceof HTMLElement && e.target.closest("button, a, input, select, textarea, [contenteditable]"))) return;
       const map: Record<string, string> = { a: "A", b: "B", c: "C", d: "D", "1": "A", "2": "B", "3": "C", "4": "D" };
       if (map[e.key.toLowerCase()]) setPick(map[e.key.toLowerCase()]);
-      else if (e.key === "Enter") vote();
+      else if (e.key === "Enter") void vote();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -91,7 +102,7 @@ export function DailyFullscreen({ initial, section, dayNo }: { initial: Record<S
         <div className="px-5 pt-4">
           <p className="text-[17px] font-medium">Daily #{dayNo}</p>
           <div className="mt-2 rounded-xl bg-surface-2 px-3 py-2.5 text-sm text-ink-2">
-            New questions in <span className="font-medium tabular-nums text-ink">{countdown || "…"}</span>
+            {rolledOver ? "New questions are available" : <>New questions in <span className="font-medium tabular-nums text-ink">{countdown ?? "…"}</span></>}
           </div>
         </div>
         <nav className="mt-3 flex-1 border-t border-line" aria-label="Daily questions">{list}</nav>
@@ -105,10 +116,10 @@ export function DailyFullscreen({ initial, section, dayNo }: { initial: Record<S
         <header className="flex h-[60px] shrink-0 items-center gap-2 border-b-4 border-red-700 bg-accent-fill px-2 text-white sm:h-[68px] sm:gap-3 sm:px-5">
           <button className="rounded-lg p-2 hover:bg-white/10 lg:hidden" onClick={() => setListOpen(true)} aria-label="Show daily questions"><IList /></button>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[15px] font-medium">Daily Question #{dayNo} · {SECTION_LABEL[section]}</p>
+            <h1 className="truncate text-[15px] font-medium">Daily Question #{dayNo} · {SECTION_LABEL[section]}</h1>
             <p className="truncate text-xs text-white/75">{q.skill}</p>
           </div>
-          <span className="hidden text-sm text-white/85 sm:block">New in <span className="font-mono tabular-nums">{countdown || "…"}</span></span>
+          <span className="hidden text-sm text-white/85 sm:block">{rolledOver ? "New questions available" : <>New in <span className="font-mono tabular-nums">{countdown ?? "…"}</span></>}</span>
           <div className="flex shrink-0 items-center justify-end gap-0.5 sm:flex-1">
             {section === "math" && (
               <>
@@ -135,7 +146,7 @@ export function DailyFullscreen({ initial, section, dayNo }: { initial: Record<S
               q={q}
               selected={voted ? (p.mine as string) : pick}
               onSelect={setPick}
-              disabled={voted}
+              disabled={voted || busy || rolledOver}
               reveal={voted ? { answer: null, dist: p.counts } : null}
             />
             <div className={`mt-6 animate-rise rounded-2xl border-2 p-5 ${voted ? "border-line bg-surface" : "hidden"}`} role="status">
@@ -152,9 +163,11 @@ export function DailyFullscreen({ initial, section, dayNo }: { initial: Record<S
         </div>
 
         <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-line bg-bg px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
-          <p className="hidden text-xs text-muted md:block">{voted ? "Come back tomorrow for a new question." : "A–D to choose · Enter to vote"}</p>
+          <p className="hidden text-xs text-muted md:block">{voted ? "Come back tomorrow for a new question." : rolledOver ? "" : "A–D to choose · Enter to vote"}</p>
           <div className="ml-auto flex items-center gap-2">
-            {voted ? (
+            {rolledOver ? (
+              <Button onClick={() => router.refresh()}>Load today’s questions</Button>
+            ) : voted ? (
               <>
                 <LinkButton href={`/daily/${other}`} variant="secondary">{SECTION_LABEL[other]}</LinkButton>
                 <LinkButton href="/dashboard" variant="success">Done</LinkButton>

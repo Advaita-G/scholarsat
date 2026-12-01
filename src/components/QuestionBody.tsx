@@ -6,7 +6,7 @@ import type { Question } from "@/lib/types";
 type PQ = Omit<Question, "answer" | "explanation">;
 
 export function Passage({ q }: { q: PQ }) {
-  if (!q.passage && !q.table) return null;
+  if (!q.passage && !q.passage2 && !q.table) return null;
   return (
     <div className="space-y-5 text-[17px] leading-relaxed text-ink">
       {q.passage && <Rich text={q.passage} />}
@@ -79,7 +79,7 @@ export function Choices({
         return (
           <div key={l} className="flex items-stretch gap-2">
             <div className="min-w-0 flex-1">
-            <label className={`relative flex min-h-[64px] items-center gap-4 rounded-xl border-2 px-4 py-3 transition-colors duration-200 ease-out ${tone} ${wrongSel ? "shake-x" : ""} ${disabled ? "cursor-default" : "cursor-pointer"}`}>
+            <label className={`relative flex min-h-[64px] items-center gap-4 rounded-xl border-2 px-4 py-3 focus-within:ring-2 focus-within:ring-red transition-colors duration-200 ease-out ${tone} ${wrongSel ? "shake-x" : ""} ${disabled ? "cursor-default" : "cursor-pointer"}`}>
               <input type="radio" name={`q-${q.id}`} className="sr-only" checked={isSel} disabled={disabled} onChange={() => onSelect(l)} />
               <span
                 className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 text-sm font-medium transition-colors ${
@@ -96,10 +96,11 @@ export function Choices({
               const n = reveal.dist[l] ?? 0;
               const pct = Math.round((n / total) * 100);
               return (
-                <div className="mt-1.5 flex items-center gap-2" aria-label={`${pct} percent of ${total} people chose ${l}`}>
-                  <div className="h-5 overflow-hidden rounded-md bg-surface-2" style={{ width: `${Math.max(pct, 12)}%`, minWidth: 72 }}>
-                    <div className={`pct-fill flex h-full w-full items-center px-2 text-[11px] font-medium tabular-nums ${isAns ? "bg-ok-fill text-white" : wrongSel ? "bg-bad-fill text-white" : isSel ? "bg-accent-fill text-white" : "bg-line-strong/70 text-ink-2"}`}>{pct}% ({n.toLocaleString()})</div>
+                <div className="mt-1.5 flex items-center gap-2" role="img" aria-label={`${pct} percent of ${total} people chose ${l}`}>
+                  <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
+                    <div className={`h-full rounded-full ${isAns ? "bg-ok-fill" : wrongSel ? "bg-bad-fill" : isSel ? "bg-accent-fill" : "bg-line-strong"}`} style={{ width: `${pct}%` }} />
                   </div>
+                  <span className="w-[11ch] shrink-0 text-right text-xs tabular-nums text-ink-2" aria-hidden="true">{pct}% ({n.toLocaleString()})</span>
                 </div>
               );
             })()}
