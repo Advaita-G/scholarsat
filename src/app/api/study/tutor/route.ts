@@ -26,14 +26,16 @@ export async function POST(req: Request) {
   const lesson = lessons.find((l) => "word:" + l.word === body.item);
   if (!lesson && !q) return bad("Exercise unavailable.", 404);
   const annotated = body.task === "lesson";
+  const hint = body.task === "hint" && q;
+  if ((annotated || hint) && body.followup !== undefined &&
+      (typeof body.followup !== "string" || body.followup.length > 500))
+    return bad("Enter a follow-up of up to 500 characters.");
   if (annotated && (!q || typeof body.response !== "string" || body.response.length > 20 ||
-      (body.followup !== undefined && (typeof body.followup !== "string" || body.followup.length > 500)) ||
       (body.previous !== undefined && (typeof body.previous !== "string" || body.previous.length > 8000))))
     return bad("Choose a completed exercise and a shorter follow-up.");
-  const hint = body.task === "hint" && q;
   const prompt = annotated && q ? TUTOR_DRAW_SYSTEM + "\n\n" + lessonRequest(q, body.response, q.answer, q.explanation, isCorrect(q, body.response)) +
     (body.followup ? "\nPrior lesson shown to the student: "+JSON.stringify(body.previous ?? "")+"\n\n" + followUpRequest(body.followup) : "")
-    : hint ? questionHintPrompt(hint)
+    : hint ? questionHintPrompt(hint, body.followup?.trim())
     : "Explain this SAT exercise in under 90 words. Use the supplied answer and explanation. Show the decisive step in ordinary text without Markdown or LaTeX.\n" + JSON.stringify(lesson ?? q);
 
   const key = body.mode === "key" ? body.key : await planToken();

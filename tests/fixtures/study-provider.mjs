@@ -75,7 +75,9 @@ globalThis.fetch = async (input, init) => {
     }
     if (body.input[0].content.includes("Give one short hint")) {
       assert.doesNotMatch(body.input[0].content, /"explanation":|"answer":/);
-      return new Response('data: {"type":"response.completed","response":{"output":[{"content":[{"type":"output_text","text":"Fixture hint."}]}]}}\n\n');
+      const text = body.input[0].content.includes(JSON.stringify({ studentWork: "I subtracted 3x on the left side." }))
+        ? "Apply the same operation to both sides." : "Fixture hint.";
+      return new Response("data: " + JSON.stringify({ type: "response.completed", response: { output: [{ content: [{ type: "output_text", text }] }] } }) + "\n\n");
     }
     assert.match(body.input[0].content, /provisional|Words in Context|Linear equations in one variable/);
     return new Response(

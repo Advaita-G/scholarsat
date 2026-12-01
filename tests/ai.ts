@@ -19,6 +19,9 @@ test("a practice hint includes live question context and excludes the grade", ()
   assert.match(prompt, /considers it inconclusive/);
   assert.match(prompt, /They disagree/);
   assert.doesNotMatch(prompt, /"answer"|"explanation"|Internal answer explanation/);
+  const coaching = questionHintPrompt({ ...question, choices: [...question.choices] }, 'I chose "agree" because both authors cite it.');
+  assert.ok(coaching.includes(JSON.stringify({ studentWork: 'I chose "agree" because both authors cite it.' })));
+  assert.doesNotMatch(coaching, /"answer"|"explanation"|Internal answer explanation/);
 });
 
 /** A fetch that answers with a server-sent-event body, delivered in awkward chunks to exercise buffering. */
