@@ -93,7 +93,7 @@ export function DailyFullscreen({ initial, section, dayNo }: { initial: Record<S
   );
 
   return (
-    <div className="fixed inset-0 z-40 flex bg-bg">
+    <div data-page-content className="fixed inset-0 z-40 flex bg-bg">
       <aside className={`${listOpen ? "fixed inset-y-0 left-0 z-50 flex shadow-pop" : "hidden"} w-[256px] shrink-0 flex-col border-r border-line bg-bg lg:static lg:flex lg:shadow-none`}>
         <div className="flex items-center justify-between px-5 pb-2 pt-5">
           <Logo href="/dashboard" size={36} />

@@ -20,7 +20,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   const sessions = await getActiveSessions(user.id);
 
   return (
-    <div className="animate-rise max-w-4xl mx-auto">
+    <div className="max-w-4xl mx-auto">
       <PageTitle title="Settings" sub="Appearance, account security, and personalized study preferences." />
 
       {sp.google === "in_use" && (

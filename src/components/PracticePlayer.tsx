@@ -1,5 +1,6 @@
 "use client";
 import "./practice.css";
+import { gsap } from "gsap";
 import { PracticeCoach } from "./tutor/PracticeCoach";
 import "./study-desk.css";
 import Link from "next/link";
@@ -10,7 +11,6 @@ import { DESMOS_URL, ReferenceSheet, ToolButton } from "./MathTools";
 import { Rich } from "./Rich";
 import { Owl } from "./Owl";
 import { MissReason } from "./MissReason";
-import { TeachButton } from "./tutor/TeachButton";
 import { setTutorOpen, useTutorOpenFor } from "@/lib/tutor-store";
 import { TutorTray } from "./tutor/TutorTray";
 import { Button, EmptyState, LinkButton } from "./ui";
@@ -46,9 +46,20 @@ export function PracticePlayer({ items, signedIn, title, backHref = "/practice" 
   const [studentWork, setStudentWork] = useState("");
   const helpButton = useRef<HTMLButtonElement>(null);
   const coach = useRef<HTMLElement>(null);
+  const pointerOpen = useRef(false);
   useEffect(() => {
-    if (openTutor && coach.current) coach.current.focus();
+    const panel = coach.current;
+    if (!openTutor || !panel) return;
+    panel.focus({ preventScroll: true });
+    if (!pointerOpen.current || document.documentElement.classList.contains("reduce-motion")) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const tween = gsap.from(panel, { x: 10, duration: .18, ease: "power2.out", clearProps: "transform" });
+    return () => { tween.revert(); };
   }, [openTutor]);
+  function closeTutor() {
+    setTutorOpen(null);
+    helpButton.current?.focus({ preventScroll: true });
+  }
   const [result, setResult] = useState<Result | null>(null);
   const actions = useRef<HTMLElement>(null);
   // After checking a long question, bring Next into view without moving the page when it is already visible.
@@ -238,73 +249,86 @@ export function PracticePlayer({ items, signedIn, title, backHref = "/practice" 
               </>
             )}
           </div>}
+          {q && <button type="button" ref={helpButton} className="desk-help-button"
+            aria-expanded={helpOpen} aria-controls="desk-tutor"
+            aria-label={helpOpen ? "Hide question help" : result ? "Walk me through it" : "Ask tutor"}
+            onClick={event => {
+              if (helpOpen) return closeTutor();
+              pointerOpen.current = event.detail > 0;
+              if (!result) setUsedHint(true);
+              setTutorOpen(q.id);
+            }}>
+            <Owl size={28} /><span>{helpOpen ? "Hide tutor" : result ? "Walk me through it" : "Ask tutor"}</span>
+          </button>}
         </header>
 
         {!q ? (
           <div className="desk-wait">{loadError ? <div role="alert" className="desk-wait-error"><p>{loadError}</p><Button onClick={()=>setRetry(x=>x+1)}>Try again</Button></div> : <Owl size={72} mood="loading" title="Loading question" />}</div>
         ) : (
-          <div key={q.id} className="desk-scroll">
-            <div className="desk-layout" data-split={split}>
-              {split && <section className="desk-passage" aria-label="Passage"><Passage q={q} /></section>}
-              <section className="desk-question" aria-label="Question">
-                <p className="desk-qhead"><b>{q.skill}</b> · <span>{DIFF[q.difficulty]}</span></p>
-                <Rich text={q.stem} className={`desk-stem${q.stem.length > 160 ? " desk-stem-long" : ""}`} />
-                <div className="desk-response">
-                  {q.type === "mcq" ? (
-                    <Choices
-                      plain
-                      q={q}
-                      selected={resp}
-                      onSelect={setResp}
-                      struck={struck}
-                      onStrike={strikeMode ? (l) => setStruck((s) => { const x = new Set(s); if (x.has(l)) x.delete(l); else x.add(l); return x; }) : undefined}
-                      reveal={result ? { answer: result.answer, dist: result.dist } : null}
-                      disabled={!!result || busy}
-                    />
-                  ) : (
-                    <SprInput plain value={resp} onChange={setResp} disabled={!!result || busy} reveal={result ? { answer: result.answer, correct: result.correct } : null} />
-                  )}
-                </div>
-                {loadError && <p role="alert" className="desk-error">{loadError}</p>}
-                {result && (
-                  <div className="desk-notes" role="status">
-                    <div className="desk-verdict" data-correct={result.correct}>
-                      <Owl key={`${idx}-${result.correct}`} size={44} mood={result.correct ? "celebrate" : "sad"} />
-                      <h2>{result.correct ? "Correct" : "Not quite"}</h2>
-                      <p className="sr-only">{`The answer is ${result.answer}.`}</p>
-                    </div>
-                    {q.section === "math" && steps.length > 1
-                      ? <ol className="desk-steps">{steps.map((s, i) => <li key={i}><Rich text={s} /></li>)}</ol>
-                      : <Rich text={result.explanation} className="desk-explain" />}
-                    {!result.correct && result.saved && <MissReason key={q.id} qid={q.id} />}
-                    {!result.saved && <p className="desk-save"><Link href="/signup">Create a free account</Link> to keep your answers and see your weak spots.</p>}
-                  </div>
-                )}
-                <footer className="desk-actions" ref={actions}>
-                  {idx > 0 && <Button variant="ghost" onClick={prev} disabled={busy}><IArrowL className="h-4 w-4" /> Back</Button>}
-                  {result ? (
-                    idx < n - 1 ? (
-                      <Button onClick={next}>Next <IArrowR className="h-4 w-4" /></Button>
+          <div key={q.id} className="desk-workspace">
+            <div className="desk-scroll">
+              <div className="desk-layout" data-split={split}>
+                {split && <section className="desk-passage" aria-label="Passage"><Passage q={q} /></section>}
+                <section className="desk-question" aria-label="Question">
+                  <p className="desk-qhead"><b>{q.skill}</b> · <span>{DIFF[q.difficulty]}</span></p>
+                  <Rich text={q.stem} className={`desk-stem${q.stem.length > 160 ? " desk-stem-long" : ""}`} />
+                  <div className="desk-response">
+                    {q.type === "mcq" ? (
+                      <Choices
+                        plain
+                        q={q}
+                        selected={resp}
+                        onSelect={setResp}
+                        struck={struck}
+                        onStrike={strikeMode ? (l) => setStruck((s) => { const x = new Set(s); if (x.has(l)) x.delete(l); else x.add(l); return x; }) : undefined}
+                        reveal={result ? { answer: result.answer, dist: result.dist } : null}
+                        disabled={!!result || busy}
+                      />
                     ) : (
-                      <LinkButton href={backHref} variant="primary">Finish set</LinkButton>
-                    )
-                  ) : (
-                    <Button variant="primary" onClick={check} disabled={!resp || busy || !q}>{busy ? "Checking…" : "Check"}</Button>
+                      <SprInput plain value={resp} onChange={setResp} disabled={!!result || busy} reveal={result ? { answer: result.answer, correct: result.correct } : null} />
+                    )}
+                  </div>
+                  {loadError && <p role="alert" className="desk-error">{loadError}</p>}
+                  {result && (
+                    <div className="desk-notes" role="status">
+                      <div className="desk-verdict" data-correct={result.correct}>
+                        <Owl key={`${idx}-${result.correct}`} size={44} mood={result.correct ? "celebrate" : "sad"} />
+                        <h2>{result.correct ? "Correct" : "Not quite"}</h2>
+                        <p className="sr-only">{`The answer is ${result.answer}.`}</p>
+                      </div>
+                      {q.section === "math" && steps.length > 1
+                        ? <ol className="desk-steps">{steps.map((s, i) => <li key={i}><Rich text={s} /></li>)}</ol>
+                        : <Rich text={result.explanation} className="desk-explain" />}
+                      {!result.correct && result.saved && <MissReason key={q.id} qid={q.id} />}
+                      {!result.saved && <p className="desk-save"><Link href="/signup">Create a free account</Link> to keep your answers and see your weak spots.</p>}
+                    </div>
                   )}
-                  {result && <TeachButton qid={q.id} correct={result.correct} />}
-                  {!result && !helpOpen && (
-                    <button type="button" className="desk-help-button" ref={helpButton} aria-expanded={false} aria-controls="desk-tutor"
-                      title={q.section === "math" ? "Show the tutor a line of your work. It gives you a next step, not the answer." : "Tell the tutor what you think the text says. It points you to the clue, not the answer."}
-                      onClick={() => { setUsedHint(true); setTutorOpen(q.id); }}><Owl size={28} /> Ask tutor <IArrowR /></button>
-                  )}
-                </footer>
-                <p className="desk-keys">{q.type === "mcq" ? "A–D to choose · " : ""}Enter to check · ← → to move</p>
-                <aside className="desk-margin" tabIndex={-1} ref={coach} id="desk-tutor" aria-label="Question help">
-                  {!result && usedHint && <div hidden={!helpOpen}><PracticeCoach q={q} onWork={setStudentWork} close={() => { setTutorOpen(null); requestAnimationFrame(() => helpButton.current?.focus()); }} /></div>}
-                  {result && <TutorTray q={q} response={resp} answer={result.answer} explanation={result.explanation} correct={result.correct} studentWork={studentWork} />}
-                </aside>
-              </section>
+                  <footer className="desk-actions" ref={actions}>
+                    {idx > 0 && <Button variant="ghost" onClick={prev} disabled={busy}><IArrowL className="h-4 w-4" /> Back</Button>}
+                    {result ? (
+                      idx < n - 1 ? (
+                        <Button onClick={next}>Next <IArrowR className="h-4 w-4" /></Button>
+                      ) : (
+                        <LinkButton href={backHref} variant="primary">Finish set</LinkButton>
+                      )
+                    ) : (
+                      <Button variant="primary" onClick={check} disabled={!resp || busy || !q}>{busy ? "Checking…" : "Check"}</Button>
+                    )}
+                  </footer>
+                  <p className="desk-keys">{q.type === "mcq" ? "A–D to choose · " : ""}Enter to check · ← → to move</p>
+                </section>
+              </div>
             </div>
+            <aside className="desk-margin" hidden={!helpOpen} tabIndex={-1} ref={coach} id="desk-tutor"
+              aria-label="Question help" onKeyDown={e => e.stopPropagation()} onKeyDownCapture={e => {
+                if (e.key === "Escape" && e.target instanceof Element && !e.target.closest("select")) {
+                  e.stopPropagation();
+                  closeTutor();
+                }
+              }}>
+              {!result && usedHint && <PracticeCoach q={q} onWork={setStudentWork} close={closeTutor} />}
+              {result && <TutorTray q={q} response={resp} answer={result.answer} explanation={result.explanation} correct={result.correct} studentWork={studentWork} close={closeTutor} />}
+            </aside>
           </div>
         )}
       </div>

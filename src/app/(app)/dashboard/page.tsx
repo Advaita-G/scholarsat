@@ -43,7 +43,7 @@ export default async function Dashboard() {
   const dateLabel = new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 
   return (
-    <div className="animate-rise">
+    <div>
       <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[30px] leading-tight font-medium tracking-[-0.01em]">Welcome back, {first}</h1>

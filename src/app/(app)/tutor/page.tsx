@@ -21,7 +21,7 @@ export default async function TutorPage({ searchParams }: { searchParams: Promis
   const next = pool[Math.floor(Math.random() * pool.length)];
   const nextHref = `/tutor?${new URLSearchParams({ section, q: next.id })}`;
   return (
-    <div className="tutor-workbook animate-rise">
+    <div className="tutor-workbook">
       <PageTitle
         title="AI tutor"
         action={<Link href={nextHref} scroll={false} className="tutor-invite"><IRefresh />Another question</Link>}

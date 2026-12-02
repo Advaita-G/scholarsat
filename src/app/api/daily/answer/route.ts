@@ -6,7 +6,7 @@ import type { Section } from "@/lib/types";
 
 const isSection = (s: unknown): s is Section => s === "math" || s === "rw";
 
-/** Submit an answer to today's daily question from the Diagnostics page. One vote per person per day
+/** Submit an answer to today's daily question. One vote per person per day
  *  (the first pick stays); the correct answer and explanation come back only after you've voted. */
 export async function POST(req: Request) {
   const user = await getUser();

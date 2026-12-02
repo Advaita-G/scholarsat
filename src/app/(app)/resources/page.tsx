@@ -15,7 +15,7 @@ const LINKS = [
 
 export default function Resources() {
   return (
-    <div className="animate-rise">
+    <div>
       <PageTitle title="Official Resources" sub="ScholarSAT's questions are original. Pair them with these free official materials." />
       <div className="grid gap-4 md:grid-cols-2">
         {LINKS.map(({ Icon, title, desc, href }) => (

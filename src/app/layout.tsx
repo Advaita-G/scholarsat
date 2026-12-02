@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import { SiteMotion } from "@/components/SiteMotion";
 import { getUser } from "@/lib/auth";
 import { ThemeProvider, type Theme, type AccentColor } from "@/components/ThemeProvider";
 
@@ -84,6 +85,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           initialReduceMotion={!!user?.reduce_animations}
         >
           {children}
+          <SiteMotion />
         </ThemeProvider>
       </body>
     </html>

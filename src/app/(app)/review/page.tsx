@@ -34,7 +34,7 @@ export default async function Review() {
   );
 
   return (
-    <div className="animate-rise">
+    <div>
       <PageTitle title="Review" sub="Turn mistakes into points. Missed questions stay here until you get them right." />
       <div className="grid gap-6 lg:grid-cols-2">
         <HeaderCard

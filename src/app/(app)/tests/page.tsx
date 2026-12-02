@@ -45,7 +45,7 @@ export default async function Tests() {
   const slots = Math.max(MIN_SLOTS, rows.length + (rows.length % 4 === 0 ? 4 : 4 - (rows.length % 4)));
 
   return (
-    <div className="animate-rise">
+    <div>
       <PageTitle
         title="Practice Tests"
         sub="Full-length SAT mock exams to track your progress. 2 hours 14 minutes, 98 questions, and module 2 adapts to how you do on module 1."

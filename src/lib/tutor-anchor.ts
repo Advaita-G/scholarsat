@@ -12,7 +12,7 @@ export type Regions = { left: HTMLElement | null; right: HTMLElement | null };
 export function getRegions(doc: Document = document): Regions {
   return {
     left: doc.querySelector<HTMLElement>('section[aria-label="Passage"], section[aria-label="Question"]'),
-    right: doc.querySelector<HTMLElement>('section[aria-label="Answer"]'),
+    right: doc.querySelector<HTMLElement>('section[aria-label="Question"]'),
   };
 }
 

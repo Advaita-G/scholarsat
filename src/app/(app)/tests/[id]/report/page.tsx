@@ -34,7 +34,7 @@ export default async function Report({ params }: { params: Promise<{ id: string 
   );
 
   return (
-    <div className="animate-rise">
+    <div>
       <PageTitle title={`Test #${id} score report`} sub={new Date(t.finished_at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })} action={<LinkButton href="/tests" variant="secondary">All tests</LinkButton>} />
       <section className="overflow-hidden rounded-2xl border border-line bg-bg shadow-card">
         <div className="relative grid gap-6 bg-accent-fill px-6 py-8 text-white sm:px-8 md:grid-cols-[auto_1fr] md:items-center">

@@ -1,4 +1,5 @@
 "use client";
+import { submitQuestionOnEnter } from "./submit-question";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "../ui";
 import { IArrowL, IArrowR, IRefresh, ISparkle, IX } from "../icons";
@@ -19,7 +20,7 @@ import {
   type Step,
   type TutorQuestion,
 } from "@/lib/tutor-lesson";
-import { setTutorOpen, useTutorOpenFor } from "@/lib/tutor-store";
+import { useTutorOpenFor } from "@/lib/tutor-store";
 
 export type TutorProps = {
   q: TutorQuestion & { id: string };
@@ -30,6 +31,7 @@ export type TutorProps = {
   explanation: string;
   correct: boolean;
   studentWork?: string;
+  close: () => void;
 };
 
 type Turn = { key: number; label: string; status: "loading" | "done" | "error"; steps: Step[]; error: string };
@@ -43,7 +45,7 @@ export function TutorTray(props: TutorProps) {
   return open ? <Tray {...props} /> : null;
 }
 
-function Tray({ q, response, answer, explanation, correct, studentWork }: TutorProps) {
+function Tray({ q, response, answer, explanation, correct, studentWork, close }: TutorProps) {
   const cfg = useAiConfig();
   const { mode, key: apiKey, plan, refreshPlan } = useTutorConnection();
   const viaStudy = mode !== "provider";
@@ -269,7 +271,7 @@ function Tray({ q, response, answer, explanation, correct, studentWork }: TutorP
             {hasCfg && <span className="text-xs text-ink-2">{mode === "plan" ? "My ChatGPT plan" : mode === "key" ? "OpenAI API key" : cfg && PROVIDERS[cfg.provider].label}</span>}
             <span className="flex-1" />
             {nav}
-            <button type="button" onClick={() => setTutorOpen(null)} aria-label="Close tutor" className="rounded-lg p-1.5 text-muted hover:bg-surface-2">
+            <button type="button" onClick={close} aria-label="Close tutor" className="rounded-lg p-1.5 text-muted hover:bg-surface-2">
               <IX className="h-4 w-4" />
             </button>
           </div>
@@ -344,9 +346,9 @@ function Tray({ q, response, answer, explanation, correct, studentWork }: TutorP
                         e.preventDefault();
                         send(draft);
                       }}
-                      className="flex min-w-[220px] flex-1 gap-2"
+                      className="flex w-full items-start gap-2"
                     >
-                      <input
+                      <textarea rows={2} onKeyDown={submitQuestionOnEnter} aria-describedby="lesson-keys"
                         value={draft}
                         onChange={(e) => setDraft(e.target.value)}
                         maxLength={300}
@@ -358,6 +360,7 @@ function Tray({ q, response, answer, explanation, correct, studentWork }: TutorP
                         Ask
                       </Button>
                     </form>
+                    <small id="lesson-keys">Enter to ask · Shift+Enter for a new line</small>
                   </div>
                 ) : (
                   <button type="button" onClick={() => setAskOpen(true)} className="justify-self-start text-sm font-medium text-red hover:underline">

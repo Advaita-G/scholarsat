@@ -83,30 +83,15 @@ async function run() {
 
     await page.setViewportSize({ width: 375, height: 667 });
     await page.goto("/diagnostics");
-    const math = page.getByRole("region", { name: "Math daily question", exact: true });
-    assert.ok(await math.getByRole("button", { name: "Submit answer" }).isDisabled());
-    const firstChoice = math.getByRole("radio").first();
-    await firstChoice.focus();
-    await firstChoice.press("Space");
-    assert.ok(await firstChoice.isChecked());
-    await page.route("**/api/daily/answer", (route) => route.abort("failed"), { times: 1 });
-    await math.getByRole("button", { name: "Submit answer" }).click();
-    await math.getByRole("alert").waitFor();
-    assert.ok(await firstChoice.isChecked());
-    await math.getByRole("button", { name: "Submit answer" }).click();
-    await math.getByText(/The answer is [A-D]/).waitFor();
-    const emptyBar = math.getByRole("img", { name: /^0 percent of/ }).first();
-    assert.equal(await emptyBar.locator("[style]").evaluate((bar) => bar.getBoundingClientRect().width), 0);
-    const vote = await context.request.post("/api/daily/answer", { data: { section: "math", choice: "B", day } });
+    await page.getByRole("heading", { name: "Diagnostics", exact: true }).waitFor();
+    assert.equal(await page.getByRole("heading", { name: "Daily questions" }).count(), 0);
+    assert.equal(await page.locator("#daily-exercise").count(), 0);
+    await page.goto("/dashboard");
+    await page.getByText("Daily Questions", { exact: false }).first().waitFor();
+    const vote = await context.request.post("/api/daily/answer", { data: { section: "math", choice: "A", day } });
     assert.equal((await vote.json()).poll.mine, "A");
-    await page.reload();
-    await math.getByText(/The answer is [A-D]/).waitFor();
-    await page.getByRole("button", { name: "Reading and Writing", exact: true }).click();
-    const reading = page.getByRole("region", { name: "Reading and Writing daily question" });
-    assert.equal(await reading.getByText(/The answer is [A-D]/).count(), 0);
-    await reading.locator("fieldset label").first().click();
-    await reading.getByRole("button", { name: "Submit answer" }).click();
-    await reading.getByText(/The answer is [A-D]/).waitFor();
+    const duplicate = await context.request.post("/api/daily/answer", { data: { section: "math", choice: "B", day } });
+    assert.equal((await duplicate.json()).poll.mine, "A");
 
     // The full page still keeps the poll-only contract. A failed vote allows another attempt.
     await page.goto("/daily/math");
@@ -151,7 +136,7 @@ async function run() {
       }
     }
     assert.deepEqual(errors, []);
-    console.log("Hosted tutor, retry, both subjects, annotated key setup, daily stale/duplicate/network checks and 6 responsive widths passed.");
+    console.log("Hosted tutor, retry, both subjects, annotated key setup, diagnostics and daily poll checks and 6 responsive widths passed.");
   } finally {
     await browser.close();
   }

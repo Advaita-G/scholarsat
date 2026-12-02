@@ -217,13 +217,29 @@ html.dark .pi-selection { background: var(--ink); color: var(--canvas); }
 .desk-gridin-answer .desk-gridin-field { border-color: var(--ok-500); width: auto; min-width: 7rem; }
 .desk-gridin > div { flex: none; max-width: 100%; }
 
-/* Help and the worked answer sit under the choices, next to the action they lead to. */
-.desk-margin { margin-top: 1.5rem; overflow-wrap: anywhere; }
-.desk-margin:empty { display: none; }
+/* Each pane owns its scroll so opening help preserves the student's place. */
+.desk-workspace { flex: 1; min-height: 0; display: flex; container-type: inline-size; }
+.desk-workspace > .desk-scroll { min-width: 0; container-type: inline-size; }
+.desk-margin { flex: 0 0 clamp(19rem, 29%, 28rem); overflow: auto; overscroll-behavior: contain; border-left: 1px solid var(--line); padding: clamp(1rem, 2vw, 2rem); overflow-wrap: anywhere; }
+.desk-margin[hidden] { display: none; }
+.desk-margin small { color: var(--ink-2); font-size: .8125rem; }
+.desk-margin .desk-work { white-space: pre-line; }
+@container (max-width: 47rem) {
+  .desk-layout[data-split=true] { display: block; }
+  .desk-layout[data-split=true] > .desk-passage { border-right: 0; border-bottom: 1px solid var(--line); }
+}
+@media (max-width: 48rem) {
+  .desk-workspace { flex-direction: column; }
+  .desk-margin { flex: 0 1 54%; min-height: 0; border-left: 0; border-top: 1px solid var(--line-strong); padding: .85rem 1.25rem; }
+}
+@media (max-width: 42rem) {
+  .desk-bar .desk-help-button { min-width: 40px; justify-content: center; }
+  .desk-bar .desk-help-button span { display: none; }
+}
 .desk-margin:focus { outline: none; }
 .desk-help-button, .desk-teach-button { display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; color: var(--red); font-weight: 580; }
 .desk-help-button { margin-left: auto; }
-.desk-help-button > svg:last-child, .desk-teach-button svg { width: 17px; height: 17px; transition: transform 160ms var(--ease-out); }
+.desk-teach-button svg { width: 17px; height: 17px; transition: transform 160ms var(--ease-out); }
 .desk-notes { display: grid; gap: 1.1rem; margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
 .desk-verdict { display: flex; align-items: center; gap: .75rem; }
 .desk-verdict h2 { font-family: var(--desk-display); font-stretch: 106%; font-weight: 560; font-size: clamp(1.6rem, 2vw, 1.9rem); line-height: 1.1; letter-spacing: -.015em; }
@@ -247,6 +263,7 @@ html.dark .pi-selection { background: var(--ink); color: var(--canvas); }
 .desk-coach textarea { resize: vertical; min-height: 3.4rem; padding: .6rem .1rem; border: 0; border-bottom: 1px solid var(--line-strong); border-radius: 0; background: transparent; font: inherit; color: var(--ink); }
 .desk-coach textarea:focus { outline: none; border-color: var(--red); }
 .desk-ask { justify-self: start; min-height: 44px; color: var(--red); font-weight: 600; }
+.desk-coach ol { max-height: min(25dvh, 18rem); overflow-y: auto; overscroll-behavior: contain; }
 .desk-coach ol:empty { display: none; }
 .desk-coach li + li, .desk-work + p { margin-top: .85rem; }
 .desk-margin .tutor.study-tutor { box-shadow: none; border: 0; border-radius: 0; margin: 0; background: transparent; }

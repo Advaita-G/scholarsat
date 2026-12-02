@@ -1,4 +1,5 @@
 "use client";
+import { submitQuestionOnEnter } from "./submit-question";
 
 import { useEffect, useRef, useState } from "react";
 import { AiError, repairModel, saveAiConfig, streamChat, type AiConfig } from "@/lib/ai";
@@ -23,6 +24,10 @@ export function PracticeCoach({ q, close, onWork }: {
   const [work, setWork] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const conversation = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    if (conversation.current) conversation.current.scrollTop = conversation.current.scrollHeight;
+  }, [turns]);
   const pending = useRef<AbortController | null>(null);
   useEffect(() => () => pending.current?.abort(), []);
 
@@ -76,13 +81,14 @@ export function PracticeCoach({ q, close, onWork }: {
     <header><Owl size={32} /><h2>Practice tutor</h2><button type="button" aria-label="Close tutor" onClick={close}><IX /></button></header>
     <p>{q.section === "math" ? "Where are you stuck? Show me a line of your work." : "Which part is tricky? Tell me what you think the passage is saying."}</p>
     {ready ? <>
-      <ol aria-live="polite">{turns.map((t, i) => <li key={i}>
+      <ol ref={conversation} aria-live="polite">{turns.map((t, i) => <li key={i}>
         {t.work && <p className="desk-work"><b>You</b>{t.work}</p>}
         <p><b>Tutor</b>{t.hint}</p>
       </li>)}</ol>
       <form onSubmit={e => { e.preventDefault(); void ask(); }}>
         <label htmlFor="coach-work">Your question or next step</label>
-        <textarea id="coach-work" rows={2} maxLength={500} value={work} disabled={busy} onChange={e => setWork(e.target.value)} />
+        <textarea onKeyDown={submitQuestionOnEnter} aria-describedby="coach-keys" id="coach-work" rows={2} maxLength={500} value={work} readOnly={busy} onChange={e => setWork(e.target.value)} />
+        <small id="coach-keys">Enter to ask · Shift+Enter for a new line</small>
         {error && <p role="alert">{error}</p>}
         <button type="submit" className="desk-ask" disabled={busy}>{busy ? "Thinking…" : error ? "Try again" : work.trim() ? "Ask tutor" : turns.length ? "Give me another hint" : "Give me a hint"}</button>
       </form>

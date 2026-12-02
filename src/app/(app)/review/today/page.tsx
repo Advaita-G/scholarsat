@@ -39,7 +39,7 @@ export default async function DueToday() {
   };
 
   return (
-    <div className="animate-rise">
+    <div>
       <PageTitle title="Due today" sub={`Missed questions come back after ${LADDER_DAYS.join(", ").replace(/, (\d+)$/, " and $1")} days. Get one right when it is due and it moves up a step. Three in a row and it graduates.`} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="grid content-start gap-6">

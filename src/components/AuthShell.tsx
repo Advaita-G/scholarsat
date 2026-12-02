@@ -30,7 +30,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
             <Link href="/practice" className="whitespace-nowrap text-sm text-muted transition-colors hover:text-ink"><span className="hidden sm:inline">Try questions without an account</span><span className="sm:hidden">Try it first</span> →</Link>
           </header>
           <main className="flex flex-1 items-center justify-center px-6 pb-12 sm:px-10">
-            <div className="w-full max-w-[400px] animate-rise">{children}</div>
+            <div className="w-full max-w-[400px]">{children}</div>
           </main>
           <footer className="px-6 pb-6 text-center text-xs text-faint sm:px-10">
             By continuing you agree to the <Link href="/terms" className="underline-offset-2 hover:text-ink hover:underline">Terms</Link> and <Link href="/privacy" className="underline-offset-2 hover:text-ink hover:underline">Privacy Policy</Link>.
