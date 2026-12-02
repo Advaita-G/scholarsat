@@ -1,6 +1,6 @@
 "use client";
 import { Rich } from "./Rich";
-import { ICheckCircle, IXCircle } from "./icons";
+import { ICheck, ICheckCircle, IX, IXCircle } from "./icons";
 import type { Question } from "@/lib/types";
 
 type PQ = Omit<Question, "answer" | "explanation">;
@@ -48,6 +48,7 @@ export function Choices({
   onStrike,
   reveal,
   disabled,
+  plain,
 }: {
   q: PQ;
   selected: string;
@@ -58,7 +59,10 @@ export function Choices({
   /** `dist` = how many people picked each choice, shown as a crowd breakdown under every option. `answer: null` shows the crowd only: nothing is marked right or wrong (daily poll). */
   reveal?: { answer: string | null; dist?: Record<string, number> } | null;
   disabled?: boolean;
+  /** Rows on the page (practice desk): marks and words show state, no tinted option boxes. */
+  plain?: boolean;
 }) {
+  if (plain) return <PlainChoices q={q} selected={selected} onSelect={onSelect} struck={struck} onStrike={onStrike} reveal={reveal} disabled={disabled} />;
   const total = reveal?.dist ? Object.values(reveal.dist).reduce((a, b) => a + b, 0) : 0;
   return (
     <fieldset className="grid gap-3">
@@ -124,7 +128,71 @@ export function Choices({
   );
 }
 
-export function SprInput({ value, onChange, disabled, reveal }: { value: string; onChange: (v: string) => void; disabled?: boolean; reveal?: { answer: string; correct: boolean } | null }) {
+function PlainChoices({ q, selected, onSelect, struck, onStrike, reveal, disabled }: {
+  q: PQ; selected: string; onSelect: (v: string) => void; struck?: Set<string>; onStrike?: (l: string) => void;
+  reveal?: { answer: string | null; dist?: Record<string, number> } | null; disabled?: boolean;
+}) {
+  const total = reveal?.dist ? Object.values(reveal.dist).reduce((sum, x) => sum + x, 0) : 0;
+  return (
+    <fieldset className="desk-choices">
+      <legend className="sr-only">Answer choices</legend>
+      {q.choices!.map((c, i) => {
+        const l = L[i];
+        const isSel = selected === l;
+        const isAns = reveal?.answer != null && reveal.answer === l;
+        const wrongSel = !!reveal && reveal.answer !== null && isSel && !isAns;
+        const state = isAns ? "answer" : wrongSel ? "wrong" : isSel ? "selected" : undefined;
+        return (
+          <div key={l} className="desk-choice" data-state={state} data-struck={struck?.has(l) || undefined}>
+            <label>
+              <input type="radio" name={`q-${q.id}`} className="sr-only" checked={isSel} disabled={disabled} onChange={() => onSelect(l)} />
+              <span className="desk-letter" aria-hidden="true">{isAns ? <ICheck /> : wrongSel ? <IX /> : l}</span>
+              <span className="sr-only">{l}.</span>
+              <Rich text={c} className="desk-choice-text" />
+              {reveal && (
+                <span className="desk-meta">
+                  {reveal.dist && total > 0 && (() => {
+                    const pct = Math.round(((reveal.dist[l] ?? 0) / total) * 100);
+                    return <span className="desk-crowd"><span aria-hidden="true">{pct}% picked</span><span className="sr-only">{`${pct} percent of ${total} people chose ${l}.`}</span></span>;
+                  })()}
+                  {isAns && <span className="desk-tag">{isSel ? "Your answer, correct" : "Correct answer"}</span>}
+                  {wrongSel && <span className="desk-tag">Your answer</span>}
+                </span>
+              )}
+            </label>
+            {onStrike && !reveal && (
+              <button type="button" className="desk-strike" onClick={() => onStrike(l)} aria-pressed={!!struck?.has(l)}
+                aria-label={struck?.has(l) ? `Undo eliminate choice ${l}` : `Eliminate choice ${l}`}>
+                {struck?.has(l) ? "Undo" : <span className="line-through">{l}</span>}
+              </button>
+            )}
+          </div>
+        );
+      })}
+    </fieldset>
+  );
+}
+
+export function SprInput({ value, onChange, disabled, reveal, plain }: { value: string; onChange: (v: string) => void; disabled?: boolean; reveal?: { answer: string; correct: boolean } | null; plain?: boolean }) {
+  if (plain) return (
+    <div className="desk-gridin" data-state={reveal ? (reveal.correct ? "correct" : "wrong") : undefined}>
+      <div>
+        <label htmlFor="spr">Your answer</label>
+        <span className="desk-gridin-field">
+          <input id="spr" inputMode="text" autoComplete="off" maxLength={7} value={value} disabled={disabled} placeholder="e.g. 2/3"
+            aria-describedby="spr-format" onChange={(e) => onChange(e.target.value.replace(/[^0-9./-]/g, ""))} />
+          {reveal && (reveal.correct ? <><ICheck /><span className="sr-only">Correct</span></> : <><IX /><span className="sr-only">Incorrect</span></>)}
+        </span>
+        <span id="spr-format" className="desk-gridin-format">Whole number, decimal, or fraction. Negatives allowed.</span>
+      </div>
+      {reveal && !reveal.correct && (
+        <div className="desk-gridin-answer">
+          <span>Correct answer</span>
+          <span className="desk-gridin-field"><output>{reveal.answer}</output><ICheck /></span>
+        </div>
+      )}
+    </div>
+  );
   return (
     <div className="max-w-xs">
       <label className="mb-1.5 block text-sm font-medium" htmlFor="spr">Your answer</label>

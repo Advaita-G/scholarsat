@@ -99,6 +99,10 @@ async function run() {
 
     await page.setViewportSize({ width: 1280, height: 850 });
 
+    const studyRequests = [];
+    page.on("request", request => {
+      if (new URL(request.url()).pathname.startsWith("/api/study/")) studyRequests.push(request.url());
+    });
     await page.goto("/tests");
     await page.getByRole("button", { name: "New test" }).click();
     const begin = page.getByRole("button", { name: "Begin module" });
@@ -119,6 +123,8 @@ async function run() {
     await begin.click();
 
     const choice = page.getByRole("group", { name: "Answer choices" }).locator("label").first();
+    await choice.waitFor();
+    assert.equal(await page.getByRole("button", { name: /hint|annotated ai lesson/i }).count(), 0);
     const submit = async () => {
       await page.getByRole("button", { name: "Submit module", exact: true }).click();
       await page.getByRole("dialog").getByRole("button", { name: "Submit module" }).click();
@@ -175,6 +181,7 @@ async function run() {
     assert.equal(await page.locator('a[href*="Test%20%23"]').count(), 98);
     assert.match(await page.locator('a[href*="Test%20%23"]').first().getAttribute("title"), /incorrect|correct/);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    assert.deepEqual(studyRequests, []);
     assert.deepEqual(errors, []);
     console.log("Signup retry, retained onboarding on 503 and session expiry, phone onboarding transition, stable vocab quiz, test recovery and 98-question report passed.");
   } finally {

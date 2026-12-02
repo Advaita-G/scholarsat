@@ -43,6 +43,7 @@ function open() {
     );
     CREATE INDEX IF NOT EXISTS attempts_user ON attempts(user_id, created_at);
     CREATE INDEX IF NOT EXISTS attempts_user_q ON attempts(user_id, question_id);
+    CREATE INDEX IF NOT EXISTS attempts_q_response ON attempts(question_id, response);
     CREATE TABLE IF NOT EXISTS bookmarks (
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       question_id TEXT NOT NULL,

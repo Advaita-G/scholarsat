@@ -31,6 +31,7 @@ export function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
           <li key={href}>
             <Link
               href={href}
+              prefetch={false}
               onClick={onNavigate}
               aria-current={active ? "page" : undefined}
               className="workspace-index-link"

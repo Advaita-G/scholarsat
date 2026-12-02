@@ -1,5 +1,6 @@
 import { followUpRequest, lessonRequest, TUTOR_DRAW_SYSTEM } from "@/lib/tutor-lesson";
-import { BY_ID, isCorrect, toPublic } from "@/lib/bank";
+import { BY_ID, isCorrect } from "@/lib/bank";
+import { questionHintPrompt } from "@/lib/ai-prompts";
 import { lessons } from "@/data/context-lessons";
 import { bad, json, rateLimit, clientIp } from "@/lib/http";
 import { planToken, resource } from "@/lib/study-connect";
@@ -25,16 +26,22 @@ export async function POST(req: Request) {
   const lesson = lessons.find((l) => "word:" + l.word === body.item);
   if (!lesson && !q) return bad("Exercise unavailable.", 404);
   const annotated = body.task === "lesson";
+  const hint = body.task === "hint" && q;
+  if ((annotated || hint) && body.followup !== undefined &&
+      (typeof body.followup !== "string" || body.followup.length > 500))
+    return bad("Enter a follow-up of up to 500 characters.");
+  if (annotated && body.work !== undefined && (typeof body.work !== "string" || body.work.length > 500))
+    return bad("Enter earlier work of up to 500 characters.");
+  if (hint && body.previous !== undefined && (typeof body.previous !== "string" || body.previous.length > 2500))
+    return bad("The hint history is too long.");
   if (annotated && (!q || typeof body.response !== "string" || body.response.length > 20 ||
-      (body.followup !== undefined && (typeof body.followup !== "string" || body.followup.length > 500)) ||
       (body.previous !== undefined && (typeof body.previous !== "string" || body.previous.length > 8000))))
     return bad("Choose a completed exercise and a shorter follow-up.");
-  const hint = body.task === "hint" && !!q;
-  const instruction = hint
-    ? "Give one short hint for the first step. Do not solve the problem, name an answer choice, or give the final value or word. Address the student directly in plain text."
-    : "Explain this SAT exercise in under 90 words. Use the supplied answer and explanation. Show the decisive step in plain text.";
   const prompt = annotated && q ? TUTOR_DRAW_SYSTEM + "\n\n" + lessonRequest(q, body.response, q.answer, q.explanation, isCorrect(q, body.response)) +
-    (body.followup ? "\nPrior lesson shown to the student: "+JSON.stringify(body.previous ?? "")+"\n\n" + followUpRequest(body.followup) : "") : instruction + " Use ordinary text: write x and 2x, without Markdown, dollar signs, or LaTeX.\n" + JSON.stringify(hint && q ? toPublic(q) : lesson ?? q);
+    (body.work?.trim() ? "\nStudent’s earlier reasoning: " + JSON.stringify(body.work.trim()) : "") +
+    (body.followup ? "\nPrior lesson shown to the student: "+JSON.stringify(body.previous ?? "")+"\n\n" + followUpRequest(body.followup) : "")
+    : hint ? questionHintPrompt(hint, body.followup?.trim(), body.previous)
+    : "Explain this SAT exercise in under 90 words. Use the supplied answer and explanation. Show the decisive step in ordinary text without Markdown or LaTeX.\n" + JSON.stringify(lesson ?? q);
 
   const key = body.mode === "key" ? body.key : await planToken();
   if (
@@ -49,7 +56,7 @@ export async function POST(req: Request) {
       const catalog = await fetch(resource + "/models", {
         cache: "no-store",
         headers: { Authorization: "Bearer " + key },
-        signal: AbortSignal.timeout(10000),
+        signal: AbortSignal.any([req.signal, AbortSignal.timeout(10_000)]),
       });
       if (!catalog.ok)
         return bad(
@@ -76,6 +83,7 @@ export async function POST(req: Request) {
       },
       body: JSON.stringify({
         model,
+        max_output_tokens: body.mode === "key" ? (annotated ? 3500 : hint ? 300 : 600) : undefined,
         store: false,
         stream: true,
         input: [
@@ -97,7 +105,8 @@ export async function POST(req: Request) {
     for (const line of stream.split(/\r?\n/)) {
       if (!line.startsWith("data: {")) continue;
       const event = JSON.parse(line.slice(6));
-      if (event.type === "response.completed") {
+      // A reply that reaches max_output_tokens ends as response.incomplete; keep the text it produced.
+      if (event.type === "response.completed" || event.type === "response.incomplete") {
         const explanation = (event.response?.output ?? [])
           .flatMap(
             (o: { content?: { type: string; text?: string }[] }) =>

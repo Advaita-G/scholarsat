@@ -1,10 +1,28 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { AiError, buildRequest, listModels, parseAiConfig, parseChunk, streamChat, testConnection, type AiConfig } from "../src/lib/ai";
-import { explainQuestionPrompt, memoryTrickPrompt } from "../src/lib/ai-prompts";
+import { explainQuestionPrompt, memoryTrickPrompt, questionHintPrompt } from "../src/lib/ai-prompts";
 
 const KEY = "sk-secret-123456";
 const cfg = (provider: AiConfig["provider"], model = "m1"): AiConfig => ({ provider, apiKey: KEY, model });
+
+test("a practice hint includes live question context and excludes the grade", () => {
+  const question = {
+    section: "rw", type: "mcq", difficulty: "H", skill: "Cross-Text Connections",
+    stem: "How would the second author respond?",
+    passage: "The first author accepts the evidence.",
+    passage2: "The second author considers it inconclusive.",
+    choices: ["They agree", "They disagree"], answer: "B", explanation: "Internal answer explanation",
+  } as const;
+  const prompt = questionHintPrompt({ ...question, choices: [...question.choices] });
+  assert.match(prompt, /Cross-Text Connections/);
+  assert.match(prompt, /considers it inconclusive/);
+  assert.match(prompt, /They disagree/);
+  assert.doesNotMatch(prompt, /"answer"|"explanation"|Internal answer explanation/);
+  const coaching = questionHintPrompt({ ...question, choices: [...question.choices] }, 'I chose "agree" because both authors cite it.');
+  assert.ok(coaching.includes(JSON.stringify({ studentWork: 'I chose "agree" because both authors cite it.' })));
+  assert.doesNotMatch(coaching, /"answer"|"explanation"|Internal answer explanation/);
+});
 
 /** A fetch that answers with a server-sent-event body, delivered in awkward chunks to exercise buffering. */
 function sse(events: string[], opts: { chunk?: number; status?: number; crlf?: boolean } = {}): typeof fetch {

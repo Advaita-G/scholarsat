@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import {
   createContext,
   useCallback,
@@ -34,6 +35,7 @@ export function useTutorConnection() { return useContext(Credentials)!; }
 
 export function TutorSession({ children, planOrigin }: { children: ReactNode; planOrigin: string | null }) {
   const config = useAiConfig();
+  const hasTutor = ["/tutor", "/practice/play", "/vocab"].includes(usePathname());
   const [preference, updateMode] = useState<Mode | null>(null);
   const [key, setKey] = useState("");
   const [plan, setPlan] = useState<PlanStatus>("checking");
@@ -69,13 +71,14 @@ export function TutorSession({ children, planOrigin }: { children: ReactNode; pl
   }, [planOrigin]);
 
   useEffect(() => {
-    if (mode !== "plan") return;
+    if (mode !== "plan" || !hasTutor) return;
     void refreshPlan();
     window.addEventListener("focus", refreshPlan);
     return () => {
       window.removeEventListener("focus", refreshPlan);
+      planRequest.current?.abort();
     };
-  }, [mode, refreshPlan]);
+  }, [mode, hasTutor, refreshPlan]);
 
   return <Credentials.Provider value={{ mode, setMode, key, setKey, planOrigin, plan, refreshPlan }}>{children}</Credentials.Provider>;
 }
