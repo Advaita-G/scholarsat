@@ -2,9 +2,12 @@ import Link from "next/link";
 import { getUser } from "@/lib/auth";
 import { BY_ID, counts } from "@/lib/bank";
 import { MODULES } from "@/lib/tests";
+import { TAXONOMY } from "@/lib/types";
 import { LandingStudio } from "@/components/LandingStudio";
 import { ScholarOpening } from "@/components/ScholarOpening";
 import { LandingNav } from "@/components/LandingNav";
+import { SiteAssistant } from "@/components/SiteAssistant";
+import { ScrollMark } from "@/components/ScrollMark";
 import "@/components/landing.css";
 
 export const dynamic = "force-dynamic";
@@ -16,9 +19,13 @@ export default async function Landing({searchParams}: {searchParams: Promise<{mo
   const bank = counts();
   const question = BY_ID.get("ra970690e");
   if (!question?.passage || !question.choices) throw new Error("Featured transition question is missing");
+  const skills = TAXONOMY.math.flatMap((d) => d.skills).length + TAXONOMY.rw.flatMap((d) => d.skills).length;
+  const testQuestions = MODULES.reduce((n, m) => n + m.n, 0);
+  const minutes = MODULES.reduce((n, m) => n + m.minutes, 0);
   return (
     <div className="lunar-home" data-full-motion={fullMotion || undefined}>
       <Link className="lunar-skip" href="/#passage">Skip to practice</Link>
+      <ScrollMark />
       <ScholarOpening />
       <LandingNav signedIn={!!user} repo={repo} />
       <main className="practice-journey">
@@ -30,6 +37,7 @@ export default async function Landing({searchParams}: {searchParams: Promise<{mo
         <div><strong>ScholarSAT</strong><span>Free SAT practice by <a href="https://codestarters.org">CodeStarters</a>.</span></div>
         <div className="footer-fine"><details><summary>Access &amp; costs</summary><p id="faq">Practice and vocabulary are free. A free account adds timed tests and saved progress. AI costs depend on the provider you choose.</p></details><nav aria-label="Footer"><Link href="/tutor">AI tutor</Link><a href={repo}>GitHub</a><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link></nav></div>
       </footer>
+      <SiteAssistant facts={{ questions: bank.total, skills, testQuestions, testLength: `${Math.floor(minutes / 60)} h ${minutes % 60} min` }} />
     </div>
   );
 }
