@@ -27,6 +27,14 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
   }
 
   return (
-    <PracticeFilters key={sp.section === "rw" ? "rw" : "math"} section={sp.section === "rw" ? "rw" : "math"} topic={sp.topic} workshop={workshop} skills={skills} signedIn={!!user} />
+    <>
+      <form action="/practice/search" role="search" className="mb-5 flex items-center gap-2">
+        <label htmlFor="bank-search" className="sr-only">Search the question bank</label>
+        <input id="bank-search" name="q" type="search" maxLength={120} placeholder="Search all questions by topic or word"
+          className="min-h-11 min-w-0 flex-1 rounded-xl border border-line-strong bg-bg px-4 text-[16px] text-ink placeholder:text-faint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red" />
+        <button type="submit" className="min-h-11 rounded-xl border border-line-strong bg-bg px-4 text-[15px] font-medium text-ink hover:bg-surface">Search</button>
+      </form>
+      <PracticeFilters key={sp.section === "rw" ? "rw" : "math"} section={sp.section === "rw" ? "rw" : "math"} topic={sp.topic} workshop={workshop} skills={skills} signedIn={!!user} />
+    </>
   );
 }
