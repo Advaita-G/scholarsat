@@ -1,0 +1,61 @@
+/* Landing assistant: paper and ink, to match the landing page (uses its --sheet, --carbon, --signal tokens). */
+.sa { position: fixed; z-index: 50; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: flex-end; gap: 10px; font: 450 15px/1.5 var(--sans, system-ui, sans-serif); color: var(--carbon, #242421); }
+.sa button { font: inherit; color: inherit; cursor: pointer; }
+.sa-launcher { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 18px 0 12px; border: 1px solid var(--carbon, #242421); border-radius: 999px; background: var(--sheet, #f4f1e9); box-shadow: 0 2px 0 var(--carbon, #242421); font-weight: 600; }
+.sa-launcher:hover { background: var(--signal-wash, #e8d4c9); }
+.sa-launcher:focus-visible, .sa-x:focus-visible, .sa-chip:focus-visible, .sa-link:focus-visible, .sa-form button:focus-visible, .sa-form input:focus-visible, .sa-nudge button:focus-visible { outline: 2px solid var(--signal, #a9321f); outline-offset: 3px; }
+.sa-nudge { position: relative; max-width: 220px; padding: 10px 30px 10px 14px; border: 1px solid var(--carbon, #242421); background: var(--sheet, #f4f1e9); font-size: 14px; line-height: 1.4; box-shadow: 0 2px 0 var(--carbon, #242421); }
+.sa-nudge-btn { border: 0; background: none; padding: 0; text-align: left; }
+.sa-nudge-x { position: absolute; right: 4px; top: 4px; display: grid; place-items: center; width: 24px; height: 24px; border: 0; background: none; color: var(--quiet, #5e6059); font-size: 16px; }
+.sa-panel { display: flex; flex-direction: column; width: min(392px, calc(100vw - 32px)); height: min(560px, calc(100dvh - 104px)); overflow: hidden; border: 1px solid var(--carbon, #242421); background: var(--sheet, #f4f1e9); box-shadow: 0 3px 0 var(--carbon, #242421), 0 24px 50px -24px rgba(36, 36, 33, .45); }
+.sa-head { display: flex; align-items: center; gap: 12px; padding: 12px 8px 12px 14px; border-bottom: 1px solid var(--rule, #b9b9ad); }
+.sa-avatar { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--rule, #b9b9ad); border-radius: 50%; background: #fff; }
+.sa-title { flex: 1; min-width: 0; }
+.sa-title h2 { margin: 0; font-size: 15px; font-weight: 650; }
+.sa-title p { margin: 0; font: 12px var(--mono, monospace); color: var(--quiet, #5e6059); }
+.sa-x { display: grid; place-items: center; width: 40px; height: 40px; border: 0; background: none; font-size: 24px; line-height: 1; }
+.sa-x:hover { color: var(--signal, #a9321f); }
+.sa-scroll { flex: 1; display: grid; align-content: start; gap: 10px; overflow-y: auto; padding: 16px 14px; overscroll-behavior: contain; }
+.sa-row { display: flex; }
+.sa-row-user { justify-content: flex-end; }
+.sa-bubble { max-width: 88%; padding: 9px 13px; font-size: 14.5px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sa-bot { border: 1px solid var(--rule, #b9b9ad); background: color-mix(in srgb, var(--sheet, #f4f1e9) 55%, #fff); }
+.sa-user { background: var(--carbon, #242421); color: var(--sheet, #f4f1e9); }
+.sa-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.sa-link { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 10px; border: 1px solid var(--signal, #a9321f); color: var(--signal, #a9321f); font-size: 13px; font-weight: 600; text-decoration: none; white-space: normal; }
+.sa-link:hover { background: var(--signal-wash, #e8d4c9); }
+.sa-ico { width: 14px; height: 14px; }
+.sa-ico-lg { width: 20px; height: 20px; }
+.sa-chips { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 2px; }
+.sa-chip { min-height: 34px; padding: 0 12px; border: 1px solid var(--rule, #b9b9ad); border-radius: 999px; background: transparent; font-size: 13.5px; text-align: left; }
+.sa-chip:hover { border-color: var(--signal, #a9321f); background: var(--signal-wash, #e8d4c9); }
+.sa-form { display: flex; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--rule, #b9b9ad); }
+.sa-form input { flex: 1; min-width: 0; min-height: 42px; padding: 0 12px; border: 1px solid var(--rule, #b9b9ad); border-radius: 0; background: #fff; color: #242421; font: inherit; font-size: 16px; }
+html[data-theme="dark"] .sa-form input { background: rgba(255, 255, 255, .06); color: var(--carbon, #f1ede4); }
+.sa-form button { display: grid; place-items: center; width: 42px; height: 42px; border: 0; background: var(--signal, #a9321f); color: #fff; }
+html[data-theme="dark"] .sa-form button { color: #241410; }
+.sa-form button:disabled { opacity: .45; cursor: default; }
+.sa-foot { margin: 0; padding: 0 14px 10px; font: 12px var(--mono, monospace); color: var(--quiet, #5e6059); text-align: center; }
+.sa-foot button { border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; }
+.sa-setup { border: 1px solid var(--rule, #b9b9ad); padding: 12px; }
+.sa-setup p { margin: 0 0 10px; font-size: 13px; color: var(--quiet, #5e6059); }
+.sa-err { margin: 0; font-size: 13px; color: var(--signal, #a9321f); }
+.sa-dots { display: inline-flex; gap: 4px; align-items: center; height: 1.2em; }
+.sa-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--quiet, #5e6059); }
+.sa-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion) .sa-panel { animation: sa-in 180ms ease-out; transform-origin: bottom right; }
+  html:not(.reduce-motion) .sa-nudge { animation: sa-in 300ms ease-out; }
+  html:not(.reduce-motion) .sa-dots i { animation: sa-dot 1s infinite ease-in-out; }
+  html:not(.reduce-motion) .sa-dots i:nth-child(2) { animation-delay: .15s; }
+  html:not(.reduce-motion) .sa-dots i:nth-child(3) { animation-delay: .3s; }
+}
+@keyframes sa-in { from { opacity: 0; transform: translateY(8px) scale(.97); } }
+@keyframes sa-dot { 50% { opacity: .25; } }
+@media (max-width: 480px) { .sa-launcher span { display: none; } .sa-launcher { width: 48px; padding: 0; justify-content: center; } }
+
+/* Scroll mark */
+.scroll-mark { position: fixed; z-index: 60; left: 0; right: 0; top: 0; height: 2px; pointer-events: none; }
+.scroll-mark div { height: 100%; background: var(--signal, #a9321f); transform: scaleX(0); transform-origin: left; }
+html[data-theme="dark"] .sa-bot { background: rgba(255, 255, 255, .06); }
+html[data-theme="dark"] .sa-avatar { background: #fff; }
