@@ -37,10 +37,10 @@ export default async function Play({ searchParams }: { searchParams: Promise<SP>
     title = sp.collection === "november-set" ? `New ${SECTION_LABEL[section]} questions` : sp.skill ?? sp.domain ?? (skills?.length === 1 ? skills[0] : `${SECTION_LABEL[section]} practice`);
   }
 
-  const items = ids.map((id) => ({ id, difficulty: BY_ID.get(id)!.difficulty }));
+  const items = ids.map((id) => ({ id, difficulty: BY_ID.get(id)!.difficulty, section: BY_ID.get(id)!.section }));
   const back = new URLSearchParams({ section: sp.section === "rw" ? "rw" : "math" });
   if (sp.collection === "skill-workshop") back.set("collection", sp.collection);
   if (sp.topic) back.set("topic", sp.topic);
   const backHref = "/practice?" + back;
-  return <PracticePlayer items={items} signedIn={!!user} title={title} backHref={backHref} />;
+  return <PracticePlayer items={items} signedIn={!!user} title={title} backHref={backHref} timed={sp.timed === "1"} />;
 }
