@@ -75,3 +75,12 @@ export function reasonCounts(db: Db, userId: number, now = Date.now()): ReasonCo
   const tagged = Object.values(counts).reduce((a, b) => a + b, 0);
   return { counts, untagged: Math.max(0, all.n - tagged), total: all.n };
 }
+
+/** The reason the student gave for each question, using their latest tagged miss of it. */
+export function reasonsByQuestion(db: Db, userId: number): Map<string, MissReasonId> {
+  ensureMissTable(db);
+  const rows = db.prepare("SELECT question_id, reason FROM miss_reasons WHERE user_id = ? ORDER BY created_at, attempt_id").all(userId) as { question_id: string; reason: string }[];
+  const out = new Map<string, MissReasonId>();
+  for (const r of rows) if (isMissReason(r.reason)) out.set(r.question_id, r.reason);
+  return out;
+}

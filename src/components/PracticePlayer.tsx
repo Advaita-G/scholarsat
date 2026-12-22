@@ -5,12 +5,13 @@ import { PracticeCoach } from "./tutor/PracticeCoach";
 import "./study-desk.css";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Difficulty, Question } from "@/lib/types";
+import type { Difficulty, Question, Section } from "@/lib/types";
 import { Choices, Passage, SprInput } from "./QuestionBody";
 import { DESMOS_URL, ReferenceSheet, ToolButton } from "./MathTools";
 import { Rich } from "./Rich";
 import { Owl } from "./Owl";
 import { MissReason } from "./MissReason";
+import { PaceChip } from "./PaceChip";
 import { setTutorOpen, useTutorOpenFor } from "@/lib/tutor-store";
 import { TutorTray } from "./tutor/TutorTray";
 import { Button, EmptyState, LinkButton } from "./ui";
@@ -19,7 +20,7 @@ import { explanationSteps } from "@/lib/explanation-steps";
 
 type PQ = Omit<Question, "answer" | "explanation">;
 type Result = { correct: boolean; answer: string; explanation: string; saved: boolean; dist?: Record<string, number> };
-type Item = { id: string; difficulty: Difficulty };
+type Item = { id: string; difficulty: Difficulty; section?: Section };
 
 /** The practice limit answers 429 with a reason; show it instead of a general error. */
 class PracticeLimit extends Error {}
@@ -29,7 +30,9 @@ async function throwIfLimited(response: Response) {
   throw new PracticeLimit(data?.error || "Too many practice requests. Wait a minute and try again.");
 }
 
-export function PracticePlayer({ items, signedIn, title, backHref = "/practice" }: { items: Item[]; signedIn: boolean; title: string; backHref?: string }) {
+export function PracticePlayer({ items, signedIn, title, backHref = "/practice", timed = false }: { items: Item[]; signedIn: boolean; title: string; backHref?: string; timed?: boolean }) {
+  const [paced, setPaced] = useState(timed);
+  const [spentMs, setSpentMs] = useState(0);
   const [idx, setIdx] = useState(0);
   const [q, setQ] = useState<PQ | null>(null);
   const [bookmarked, setBookmarked] = useState(false);
@@ -120,6 +123,7 @@ export function PracticePlayer({ items, signedIn, title, backHref = "/practice" 
       const r:Result = await request.json();
       graded.current.set(q.id,{result:r,response:resp,elapsed:timeMs});
       setOutcomes(o=>({...o,[idx]:r.correct}));
+      setSpentMs(s=>s+timeMs);
       if (activeId.current===q.id) { setTutorOpen(null); setResult(r); setElapsed(timeMs); setLoadError(""); }
     } catch (e) { if(activeId.current===q.id) setLoadError(e instanceof PracticeLimit ? e.message : "Could not check this answer. Try again."); }
     finally { if(activeId.current===q.id) setBusy(false); }
@@ -239,6 +243,7 @@ export function PracticePlayer({ items, signedIn, title, backHref = "/practice" 
             <span>Question {idx + 1} of {n}</span>
           </button>
           {q && <span className="desk-clock" aria-label="Time on this question">{mm}:{String(ss).padStart(2, "0")}</span>}
+          {q && <PaceChip items={items} done={done} spentMs={spentMs} enabled={paced} onToggle={() => setPaced((p) => !p)} />}
           {q && <div className="desk-tools">
             {signedIn && <ToolButton icon={<IBookmark filled={bookmarked} className="h-5 w-5" />} label={bookmarked ? "Saved" : "Save"} onClick={toggleBookmark} active={bookmarked} disabled={savingBookmark} />}
             {q.type === "mcq" && <ToolButton icon={<IStrike className="h-5 w-5" />} label="Eliminate" onClick={() => setStrikeMode((s) => !s)} active={strikeMode} />}

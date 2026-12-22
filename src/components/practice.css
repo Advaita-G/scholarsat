@@ -61,3 +61,12 @@ td) { font-weight:450; text-align:right; padding:7px 2px; border-bottom:1px soli
 @media(hover:hover) and (pointer:fine){.exercise-hint-link:hover{text-decoration:underline;text-underline-offset:3px}.quick-practice:hover,.topic-start:hover{filter:brightness(1.12)}}
 @media(prefers-reduced-motion:no-preference){html:not(.reduce-motion) .quick-practice{transition:transform 120ms var(--ease-out)}html:not(.reduce-motion) .quick-practice:active{transform:scale(.98)}}
 
+
+/* Pace chip in the practice bar */
+.pace-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 999px; background: transparent; color: var(--muted); font-size: 12.5px; font-weight: 550; white-space: nowrap; }
+.pace-chip:hover { background: var(--surface-2); color: var(--ink); }
+.pace-chip[data-pace="ahead"] { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, var(--line-strong)); }
+.pace-chip[data-pace="on"] { color: var(--ink); }
+.pace-chip[data-pace="behind"] { color: var(--bad, var(--red)); border-color: color-mix(in srgb, var(--bad, var(--red)) 45%, var(--line-strong)); }
+.pace-diff { font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .pace-chip { padding: 0 9px; } }
