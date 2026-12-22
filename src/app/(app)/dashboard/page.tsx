@@ -2,8 +2,8 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import { userStats } from "@/lib/stats";
-import { counts, QUESTIONS } from "@/lib/bank";
+import { statusSets, userStats } from "@/lib/stats";
+import { BY_ID, counts, QUESTIONS } from "@/lib/bank";
 import { getDailyPolls } from "@/lib/daily";
 import { DailyPoll } from "@/components/DailyPoll";
 import { ProgressBody } from "@/components/ProgressCard";
@@ -12,6 +12,17 @@ import { TAXONOMY, SECTION_LABEL, type Section } from "@/lib/types";
 import { Badge, Card, HeaderCard, LinkButton, Progress } from "@/components/ui";
 import { IArrowR, IChevR, IFireSolid, ITarget } from "@/components/icons";
 import { questionsPerDay } from "@/lib/onboarding";
+import { activityCounts, testTotals } from "@/lib/activity";
+import { buildCalendar } from "@/lib/calendar";
+import { buildDailyPlan } from "@/lib/daily-plan";
+import { drillHref, weakDrill } from "@/lib/drill";
+import { loadSchedule } from "@/lib/miss-store";
+import { scorePath } from "@/lib/score-path";
+import { challengePath } from "@/lib/share";
+import { DailyPlanCard } from "@/components/DailyPlanCard";
+import { ScorePathCard } from "@/components/ScorePathCard";
+import { ShareButton } from "@/components/ShareButton";
+import { StudyCalendar } from "@/components/StudyCalendar";
 
 export const metadata: Metadata = { title: "Home" };
 
@@ -40,6 +51,22 @@ export default async function Dashboard() {
     .sort((a, b) => a.acc - b.acc)
     .slice(0, 3);
 
+  // Study tools: drill, plan, score path and calendar all come from answers the student has already given.
+  const drill = weakDrill(s.bySkill, QUESTIONS, statusSets(user.id));
+  const schedule = loadSchedule(db, user.id, Date.now(), (id) => BY_ID.has(id));
+  const dailyHref = polls.rw.mine === null ? "/daily/rw" : polls.math.mine === null ? "/daily/math" : null;
+  const plan = buildDailyPlan({
+    studyMinutes: user.study_minutes,
+    dueIds: schedule.due.map((d) => d.id),
+    drill: drill && { href: (n) => drillHref({ ...drill, ids: drill.ids.slice(0, n) }, { timed: "1" }), available: drill.ids.length, skills: drill.skills },
+    dailyHref,
+    answeredToday: today,
+  });
+  const history = testTotals(user.id);
+  const latestTest = history.length ? history[history.length - 1] : null;
+  const path = scorePath({ current: latestTest ?? s.predicted?.total ?? null, goal: user.target_score, testDate: user.test_date, history });
+  const calendar = buildCalendar(activityCounts(user.id, 90), Math.floor(Date.now() / 86400000), 12);
+
   const dateLabel = new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 
   return (
@@ -64,6 +91,8 @@ export default async function Dashboard() {
           >
             <DailyPoll polls={polls} />
           </HeaderCard>
+
+          <DailyPlanCard plan={plan} />
 
           <HeaderCard title="Pick up where you left off" tone="ok" bodyClassName="p-5">
             {openTest ? (
@@ -112,6 +141,13 @@ export default async function Dashboard() {
               </ul>
             ) : (
               <p className="mt-2 text-sm text-muted">Answer a few questions in a skill and the ones that need the most work show up here.</p>
+            )}
+            {drill && (
+              <div className="mt-4 flex flex-wrap gap-2">
+                <LinkButton size="sm" href={drillHref(drill)}>Drill these</LinkButton>
+                <LinkButton size="sm" variant="secondary" href={drillHref(drill, { timed: "1" })}>Timed</LinkButton>
+                <ShareButton path={challengePath(drill.ids, "Friend challenge") ?? undefined} title="ScholarSAT challenge" text="Can you beat me on these SAT questions?" label="Challenge a friend" />
+              </div>
             )}
           </Card>
         </div>
@@ -162,6 +198,10 @@ export default async function Dashboard() {
               </div>
             </div>
           </Card>
+
+          <StudyCalendar cal={calendar} />
+
+          <ScorePathCard path={path} source={latestTest !== null ? "test" : s.predicted ? "practice" : null} />
 
           <HeaderCard title="Your Progress" right={<Link href="/tests" className="hover:underline">Practice tests →</Link>} bodyClassName="p-5">
             <ProgressBody
