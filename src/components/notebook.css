@@ -1,0 +1,30 @@
+/* Mistake notebook: reads well on screen and prints one question block at a time. */
+.notebook-head h1 { font-size: 22px; font-weight: 600; }
+.notebook-head p { margin: 2px 0 20px; color: var(--muted); font-size: 14px; }
+.notebook-list { display: grid; gap: 18px; list-style: none; padding: 0; margin: 0; }
+.notebook-item { border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; background: var(--bg); break-inside: avoid; }
+.notebook-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin-bottom: 10px; font-size: 14px; }
+.notebook-meta span { color: var(--muted); font-size: 13px; }
+.notebook-passage { margin: 0 0 10px; padding-left: 12px; border-left: 3px solid var(--line-strong); font-size: 14.5px; line-height: 1.6; }
+.notebook-stem { margin: 0 0 8px; font-weight: 500; line-height: 1.55; }
+.notebook-choices { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 4px; font-size: 14.5px; }
+.notebook-choices li { padding: 4px 8px; border-radius: 8px; }
+.notebook-choices li > span:first-child { font-weight: 600; }
+.notebook-choices li[data-right] { background: color-mix(in srgb, var(--ok) 12%, transparent); }
+.notebook-choices li[data-mine]:not([data-right]) { background: color-mix(in srgb, var(--bad) 12%, transparent); }
+.notebook-choices b { font-size: 12.5px; font-weight: 600; }
+.notebook-line { margin: 0 0 8px; font-size: 14px; color: var(--ink-2); }
+.notebook-expl { margin-top: 8px; padding-top: 10px; border-top: 1px dashed var(--line-strong); font-size: 14.5px; line-height: 1.6; }
+.notebook-expl > b { display: block; margin-bottom: 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.notebook-table { border-collapse: collapse; margin: 0 0 10px; font-size: 14px; }
+.notebook-table th, .notebook-table td { border: 1px solid var(--line-strong); padding: 4px 10px; text-align: left; }
+.notebook-table caption { text-align: left; padding-bottom: 4px; color: var(--muted); }
+@media print {
+  body:has(.notebook) :is(aside, header, nav, .skip-link) { display: none !important; }
+  body:has(.notebook) div:has(> main) { display: block !important; }
+  body:has(.notebook) main { max-width: none !important; padding: 0 !important; }
+  body:has(.notebook), body:has(.notebook) * { background: #fff !important; color: #111 !important; box-shadow: none !important; }
+  .notebook-item { border-color: #999; padding: 12px 14px; }
+  .notebook-choices li[data-right] { outline: 1.5px solid #111; }
+  .notebook-meta span, .notebook-head p, .notebook-expl > b { color: #444 !important; }
+}
