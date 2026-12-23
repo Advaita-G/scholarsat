@@ -10,5 +10,5 @@ export function middleware(request: Request) {
 }
 
 export const config = {
-  matcher: ["/", "/practice/:path*", "/tutor", "/vocab/:path*", "/daily/:path*", "/api/q/:path*", "/api/attempt", "/api/vocab/:path*"],
+  matcher: ["/", "/practice/:path*", "/tutor", "/vocab/:path*", "/daily/:path*", "/api/q/:path*", "/api/attempt", "/api/vocab/:path*", "/sat", "/sat/:path*", "/api/offline-pack"],
 };

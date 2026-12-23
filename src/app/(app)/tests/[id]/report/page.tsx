@@ -2,11 +2,14 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { requireUser } from "@/lib/auth";
-import { getTest } from "@/lib/tests";
+import { MODULES, getTest } from "@/lib/tests";
 import { BY_ID, isCorrect } from "@/lib/bank";
 import { SECTION_LABEL } from "@/lib/types";
 import { Badge, Card, LinkButton, PageTitle, Progress } from "@/components/ui";
 import { Owl } from "@/components/Owl";
+import { ShareButton } from "@/components/ShareButton";
+import { challengePath } from "@/lib/share";
+import { PACE_NOTE, lostHeadline, lostPoints, paceByModule, scoreShareText, skillBreakdown, type ReportRow } from "@/lib/report";
 
 export const metadata: Metadata = { title: "Score Report" };
 
@@ -33,6 +36,19 @@ export default async function Report({ params }: { params: Promise<{ id: string 
     }),
   );
 
+  const reportRows: ReportRow[] = rows.map((r) => ({ mi: r.mi, qid: r.q.id, section: r.q.section, skill: r.q.skill, difficulty: r.q.difficulty, answered: !!r.resp, ok: r.ok }));
+  const lost = lostPoints(reportRows);
+  const pace = paceByModule(s.modules.map((m, mi) => ({ startedAt: m.startedAt, submittedAt: m.submittedAt, minutes: MODULES[mi].minutes, questions: m.ids.filter((x) => BY_ID.has(x)).length })));
+  const weakSkills = skillBreakdown(reportRows).filter((k) => k.right / k.n < 0.7).slice(0, 5);
+  const missedIds = rows.filter((r) => !r.ok).map((r) => r.q.id);
+  const missedPath = challengePath(missedIds, `Test #${id} misses`);
+  const LOST_ROWS: [string, number, string][] = [
+    ["Left blank", lost.omitted, "bg-surface-2"],
+    ["Missed, easy", lost.easy, "bg-gold-fill"],
+    ["Missed, medium", lost.medium, "bg-gold-fill"],
+    ["Missed, hard", lost.hard, "bg-accent-fill"],
+  ];
+
   return (
     <div>
       <PageTitle title={`Test #${id} score report`} sub={new Date(t.finished_at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })} action={<LinkButton href="/tests" variant="secondary">All tests</LinkButton>} />
@@ -58,6 +74,60 @@ export default async function Report({ params }: { params: Promise<{ id: string 
         </div>
         <p className="border-t border-line px-6 py-3 text-xs text-muted sm:px-8">This is an estimate from ScholarSAT questions, not an official College Board score.</p>
       </section>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <Card>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-[17px] font-medium">Where the points went</h2>
+              <p className="mt-1 text-sm text-muted">{lostHeadline(lost)}</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {missedPath && <LinkButton href={missedPath} size="sm">Practice your {missedIds.length} misses</LinkButton>}
+              <ShareButton text={scoreShareText({ total, rw: t.score_rw ?? 0, math: t.score_math ?? 0, goal: user.target_score })} path="/" title="My ScholarSAT practice score" label="Share score" />
+            </div>
+          </div>
+          {lost.total > 0 && (
+            <ul className="mt-4 grid gap-2.5">
+              {LOST_ROWS.map(([label, n, bar]) => (
+                <li key={label} className="grid grid-cols-[110px_1fr_28px] items-center gap-3 text-sm">
+                  <span>{label}</span>
+                  <span className="h-2 overflow-hidden rounded-full bg-surface-2"><span className={`block h-full rounded-full ${bar}`} style={{ width: `${(n / lost.total) * 100}%` }} /></span>
+                  <span className="text-right tabular-nums text-muted">{n}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+        <Card>
+          <h2 className="text-[17px] font-medium">Pace by module</h2>
+          <ul className="mt-3 grid gap-2.5 text-sm">
+            {pace.map((p) => (
+              <li key={p.mi} className="flex flex-wrap items-baseline justify-between gap-x-4">
+                <span className="font-medium">{SECTION_LABEL[p.mi < 2 ? "rw" : "math"]} · Module {(p.mi % 2) + 1}</span>
+                <span className="tabular-nums text-muted">{p.usedMin === null ? "No timing saved" : `${p.usedMin} of ${p.allowedMin} min · ${p.secPerQuestion}s per question`}</span>
+                {p.status !== "unknown" && <span className="basis-full text-xs text-muted">{PACE_NOTE[p.status]}</span>}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      </div>
+
+      {weakSkills.length > 0 && (
+        <Card className="mt-6">
+          <h2 className="text-[17px] font-medium">Skills to work on next</h2>
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+            {weakSkills.map((k) => (
+              <li key={k.skill}>
+                <Link href={`/practice/play?section=${k.section}&skill=${encodeURIComponent(k.skill)}`} className="flex items-center justify-between gap-3 rounded-xl border border-line px-3.5 py-3 text-sm transition-colors hover:border-red-200 hover:bg-red-50/50">
+                  <span className="min-w-0 truncate font-medium">{k.skill}</span>
+                  <Badge tone={k.right / k.n < 0.5 ? "bad" : "warn"}>{k.right}/{k.n}</Badge>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       <Card className="mt-6">
         <h2 className="text-[17px] font-medium">By domain</h2>

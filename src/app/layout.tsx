@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { SiteMotion } from "@/components/SiteMotion";
+import { RegisterSW } from "@/components/RegisterSW";
 import { getUser } from "@/lib/auth";
 import { ThemeProvider, type Theme, type AccentColor } from "@/components/ThemeProvider";
 
@@ -86,6 +87,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         >
           {children}
           <SiteMotion />
+          <RegisterSW />
         </ThemeProvider>
       </body>
     </html>
