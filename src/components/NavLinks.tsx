@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { IBook, ICards, IChart, IExam, IHome, ILink, ISparkle, IMenu, IRefresh, IX } from "./icons";
+import { IBook, ICards, IChart, IExam, IHome, ILink, ISparkle, IMenu, IRefresh, ITrophy, IX } from "./icons";
 import { Logo } from "./Logo";
 
 const LINKS = [
@@ -13,6 +13,7 @@ const LINKS = [
   { href: "/review", label: "Review", Icon: IRefresh },
   { href: "/diagnostics", label: "Diagnostics", Icon: IChart },
   { href: "/vocab", label: "Vocab", Icon: ICards },
+  { href: "/together", label: "Together", Icon: ITrophy },
   { href: "/resources", label: "Resources", Icon: ILink },
 ];
 
