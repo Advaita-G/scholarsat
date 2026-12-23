@@ -19,6 +19,8 @@ import { drillHref, weakDrill } from "@/lib/drill";
 import { loadSchedule } from "@/lib/miss-store";
 import { scorePath } from "@/lib/score-path";
 import { challengePath } from "@/lib/share";
+import { CoachBar } from "@/components/CoachBar";
+import { coachMove } from "@/lib/coach";
 import { DailyPlanCard } from "@/components/DailyPlanCard";
 import { ScorePathCard } from "@/components/ScorePathCard";
 import { ShareButton } from "@/components/ShareButton";
@@ -67,6 +69,15 @@ export default async function Dashboard() {
   const path = scorePath({ current: latestTest ?? s.predicted?.total ?? null, goal: user.target_score, testDate: user.test_date, history });
   const calendar = buildCalendar(activityCounts(user.id, 90), Math.floor(Date.now() / 86400000), 12);
 
+  const lastFinished = db.prepare("SELECT MAX(finished_at) t FROM tests WHERE user_id = ? AND finished_at IS NOT NULL").get(user.id) as { t: number | null };
+  const move = coachMove({
+    plan,
+    daysToTest: daysLeft,
+    daysSinceTest: lastFinished.t ? Math.floor((Date.now() - lastFinished.t) / 86400000) : null,
+    openTestId: openTest?.id ?? null,
+    answeredTotal: s.answered,
+  });
+
   const dateLabel = new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 
   return (
@@ -80,6 +91,8 @@ export default async function Dashboard() {
         </div>
         <LinkButton href="/practice">Start practicing <IArrowR className="h-4 w-4" /></LinkButton>
       </div>
+
+      <CoachBar move={move} />
 
       <div className="grid gap-6 xl:grid-cols-2">
         {/* Left column */}
