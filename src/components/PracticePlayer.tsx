@@ -12,6 +12,7 @@ import { Rich } from "./Rich";
 import { Owl } from "./Owl";
 import { MissReason } from "./MissReason";
 import { PaceChip } from "./PaceChip";
+import { FlagQuestion } from "./FlagQuestion";
 import { setTutorOpen, useTutorOpenFor } from "@/lib/tutor-store";
 import { TutorTray } from "./tutor/TutorTray";
 import { Button, EmptyState, LinkButton } from "./ui";
@@ -30,7 +31,10 @@ async function throwIfLimited(response: Response) {
   throw new PracticeLimit(data?.error || "Too many practice requests. Wait a minute and try again.");
 }
 
-export function PracticePlayer({ items, signedIn, title, backHref = "/practice", timed = false }: { items: Item[]; signedIn: boolean; title: string; backHref?: string; timed?: boolean }) {
+/** Set when a student is answering inside a teacher's class: answers go to the class and the teacher sees the results. */
+export type ClassroomLink = { code: string; studentId: string; nickname: string };
+
+export function PracticePlayer({ items, signedIn, title, backHref = "/practice", timed = false, classroom }: { items: Item[]; signedIn: boolean; title: string; backHref?: string; timed?: boolean; classroom?: ClassroomLink }) {
   const [paced, setPaced] = useState(timed);
   const [spentMs, setSpentMs] = useState(0);
   const [idx, setIdx] = useState(0);
@@ -117,7 +121,7 @@ export function PracticePlayer({ items, signedIn, title, backHref = "/practice",
     setBusy(true);
     const timeMs = Date.now()-start.current;
     try {
-      const request = await fetch("/api/attempt", { method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id:q.id,response:resp,timeMs}) });
+      const request = await fetch(classroom ? `/api/class/${classroom.code}/answer` : "/api/attempt", { method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(classroom ? {id:q.id,response:resp,timeMs,studentId:classroom.studentId,nickname:classroom.nickname} : {id:q.id,response:resp,timeMs}) });
       await throwIfLimited(request);
       if (!request.ok) throw new Error();
       const r:Result = await request.json();
@@ -305,6 +309,7 @@ export function PracticePlayer({ items, signedIn, title, backHref = "/practice",
                         ? <ol className="desk-steps">{steps.map((s, i) => <li key={i}><Rich text={s} /></li>)}</ol>
                         : <Rich text={result.explanation} className="desk-explain" />}
                       {!result.correct && result.saved && <MissReason key={q.id} qid={q.id} />}
+                      <FlagQuestion key={`flag-${q.id}`} qid={q.id} />
                       {!result.saved && <p className="desk-save"><Link href="/signup">Create a free account</Link> to keep your answers and see your weak spots.</p>}
                     </div>
                   )}
