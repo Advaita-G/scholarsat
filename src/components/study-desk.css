@@ -233,8 +233,7 @@ html.dark .pi-selection { background: var(--ink); color: var(--canvas); }
   .desk-margin { flex: 0 1 54%; min-height: 0; border-left: 0; border-top: 1px solid var(--line-strong); padding: .85rem 1.25rem; }
 }
 @media (max-width: 42rem) {
-  .desk-bar .desk-help-button { min-width: 40px; justify-content: center; }
-  .desk-bar .desk-help-button span { display: none; }
+  .desk-bar .desk-help-button { min-width: 40px; justify-content: center; font-size: .9rem; }
 }
 .desk-margin:focus { outline: none; }
 .desk-help-button, .desk-teach-button { display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; color: var(--red); font-weight: 580; }
@@ -311,7 +310,11 @@ html.dark .pi-selection { background: var(--ink); color: var(--canvas); }
   .desk-choice label { flex-wrap: wrap; row-gap: .2rem; }
   .desk-meta { flex-basis: 100%; padding-left: 3.1rem; gap: .75rem; }
   .desk-crowd { min-width: 0; text-align: left; }
-  .desk-bar { min-height: 3.25rem; gap: .35rem; }
+  /* Two rows on a phone: place and time first, then the tools. In one row the calculator and tutor were off screen. */
+  .desk-bar { min-height: 3.25rem; gap: 0 .35rem; flex-wrap: wrap; }
+  .desk-bar::after { content: ""; order: 1; flex: 0 0 100%; height: 1px; background: var(--line); }
+  .desk-tools { order: 2; }
+  .desk-bar .desk-help-button { order: 3; margin-left: auto; }
   .desk-exit > span, .desk-ticks, .desk-track { display: none; }
   .desk-marks { font-size: .9rem; }
   .desk-bar h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

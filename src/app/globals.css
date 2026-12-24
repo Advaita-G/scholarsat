@@ -188,6 +188,7 @@
   button, [role="button"] {
     cursor: pointer;
   }
+  input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color: var(--red); }
   /* iOS zooms the page when a focused field is under 16px. */
   @media (max-width: 640px) {
     input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea {

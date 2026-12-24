@@ -30,8 +30,8 @@ export function StudyCalendar({ cal }: { cal: Calendar }) {
       </div>
       <dl className="mt-3 grid grid-cols-3 gap-3 text-center">
         <div className="rounded-xl bg-surface-2 py-2.5"><dt className="text-xs text-muted">Days studied</dt><dd className="text-lg tabular-nums">{cal.activeDays}</dd></div>
-        <div className="rounded-xl bg-surface-2 py-2.5"><dt className="text-xs text-muted">Streak</dt><dd className="text-lg tabular-nums">{cal.currentStreak}</dd></div>
-        <div className="rounded-xl bg-surface-2 py-2.5"><dt className="text-xs text-muted">Longest</dt><dd className="text-lg tabular-nums">{cal.longestStreak}</dd></div>
+        <div className="rounded-xl bg-surface-2 py-2.5"><dt className="text-xs text-muted">Questions</dt><dd className="text-lg tabular-nums">{cal.total}</dd></div>
+        <div className="rounded-xl bg-surface-2 py-2.5"><dt className="text-xs text-muted">Longest streak</dt><dd className="text-lg tabular-nums">{cal.longestStreak}</dd></div>
       </dl>
     </Card>
   );

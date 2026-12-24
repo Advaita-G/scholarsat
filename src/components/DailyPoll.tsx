@@ -29,10 +29,10 @@ export function DailyPoll({ polls }: { polls: Record<Section, DailyPollData> }) 
               <div className="relative flex items-end justify-between text-sm">
                 <span className="flex items-center gap-1.5 font-medium text-ink">
                   {d.mine !== null && <ICheck className="h-4 w-4 text-ok-500" />}
-                  {d.mine !== null ? "Voted" : "Click for more"}
+                  {d.mine !== null ? "Voted" : "Answer"}
                 </span>
                 <span className="inline-flex items-center gap-1 text-[13px] font-medium tabular-nums">
-                  {d.total.toLocaleString()} {d.total === 1 ? "vote" : "votes"}
+                  {d.total === 0 ? "No votes yet" : `${d.total.toLocaleString()} ${d.total === 1 ? "vote" : "votes"}`}
                   <IChevR className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                 </span>
               </div>

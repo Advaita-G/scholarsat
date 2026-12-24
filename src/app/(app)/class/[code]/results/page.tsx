@@ -30,7 +30,7 @@ export default async function Results({ params, searchParams }: { params: Promis
       <div className="grid gap-4 sm:grid-cols-3">
         <Card><p className="text-sm text-muted">Students joined</p><p className="text-[32px] leading-tight font-medium tabular-nums">{r.started}</p></Card>
         <Card><p className="text-sm text-muted">Finished</p><p className="text-[32px] leading-tight font-medium tabular-nums">{r.finished}</p></Card>
-        <Card><p className="text-sm text-muted">Class average</p><p className="text-[32px] leading-tight font-medium tabular-nums">{r.average === null ? "—" : `${r.average}%`}</p></Card>
+        <Card><p className="text-sm text-muted">Class average</p><p className="text-[32px] leading-tight font-medium tabular-nums">{r.average === null ? "None yet" : `${r.average}%`}</p></Card>
       </div>
 
       <Card className="mt-6">

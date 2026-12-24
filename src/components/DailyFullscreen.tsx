@@ -129,7 +129,6 @@ export function DailyFullscreen({ initial, section, dayNo }: { initial: Record<S
             )}
           </div>
         </header>
-        <div className="eyebrow shrink-0 bg-inverse py-1 text-center text-white/90">ScholarSAT daily poll</div>
 
         <div className="scroll-thin flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
           <section className="scroll-thin border-b border-line px-6 py-7 lg:w-1/2 lg:overflow-y-auto lg:border-b-0 lg:border-r-4 lg:border-r-surface-2 lg:px-9 lg:py-9" aria-label={split ? "Passage" : "Question"}>
@@ -137,7 +136,7 @@ export function DailyFullscreen({ initial, section, dayNo }: { initial: Record<S
           </section>
           <section className="scroll-thin px-6 py-7 lg:w-1/2 lg:overflow-y-auto lg:px-9 lg:py-9" aria-label="Answer">
             <div className="mb-5 flex items-center gap-3 border-b border-line bg-surface pr-3">
-              <span className="grid h-11 w-11 place-items-center bg-inverse text-[17px] font-medium text-white">#{dayNo % 100}</span>
+              <span className="grid h-11 min-w-11 place-items-center bg-inverse px-2.5 text-[17px] font-medium tabular-nums text-white">#{dayNo}</span>
               <span className="min-w-0 flex-1 truncate text-sm text-muted">{q.skill}</span>
               <DiffBadge d={q.difficulty} />
             </div>

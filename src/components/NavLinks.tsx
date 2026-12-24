@@ -22,12 +22,15 @@ export function WorkspaceSkipLink() {
   return <a className="workspace-skip" href={practice ? "#practice-skills" : "#workspace-content"}>{practice ? "Skip to practice" : "Skip to content"}</a>;
 }
 
+/** Squads and classes open from Together, so they keep it marked in the menu. */
+const inSection = (path: string, href: string) => path === href || path.startsWith(href + "/") || (href === "/together" && /^\/(squads|class)\//.test(path));
+
 export function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const path = usePathname();
   return (
     <ul className="workspace-index">
       {LINKS.map(({ href, label, Icon }) => {
-        const active = path === href || path.startsWith(href + "/");
+        const active = inSection(path, href);
         return (
           <li key={href}>
             <Link
@@ -51,7 +54,7 @@ export function MobileNav({ signedIn, footer }: { signedIn: boolean; footer?: Re
   const [open, setOpen] = useState(false);
   const path = usePathname();
   const trigger = useRef<HTMLButtonElement>(null);
-  const current = LINKS.find(link=>path===link.href || path.startsWith(link.href+"/"))?.label;
+  const current = LINKS.find(link => inSection(path, link.href))?.label;
   useEffect(() => setOpen(false), [path]);
   return (
     <div onKeyDown={e=>{if(open && e.key==="Escape"){ setOpen(false); trigger.current?.focus(); }}} className="workspace-phone sticky top-0 z-30 border-b border-line bg-bg/95 backdrop-blur lg:hidden">

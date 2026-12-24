@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useEffect, useCallback } from "react";
 import type { Vocab } from "@/data/vocab";
-import { Button, Badge, Card, Progress } from "./ui";
+import { Button, Badge, Progress } from "./ui";
 import { ContextStudio } from "./ContextStudio";
 import { Owl } from "./Owl";
 import { VocabLearn } from "./VocabLearn";
@@ -283,66 +283,13 @@ export function VocabStudy({
 
   return (
     <div className="grid grid-cols-1 gap-6 animate-rise">
-      {/* 4 Balanced Top Metric Cards */}
-      {mode !== "studio" && <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card className="flex flex-col justify-between p-4 sm:p-5">
-          <div className="flex items-center justify-between text-muted">
-            <span className="text-xs font-medium uppercase tracking-wider">Mastered</span>
-            <ICheck className="h-4 w-4 text-ok" />
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-medium tabular-nums text-ink">{known.size}</span>
-            <span className="text-xs text-muted">/ {words.length} words</span>
-          </div>
-          <div className="mt-3">
-            <Progress label="Words mastered" value={words.length ? known.size / words.length : 0} tone="ok" className="h-1.5" />
-          </div>
-        </Card>
-
-        <Card className="flex flex-col justify-between p-4 sm:p-5">
-          <div className="flex items-center justify-between text-muted">
-            <span className="text-xs font-medium uppercase tracking-wider">In Progress</span>
-            <IRefresh className="h-4 w-4 text-gold-600" />
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-medium tabular-nums text-ink">
-              {words.length - known.size}
-            </span>
-            <span className="text-xs text-muted">to review</span>
-          </div>
-          <div className="mt-3">
-            <Progress
-              label="Words still in progress"
-              value={words.length ? (words.length - known.size) / words.length : 0}
-              tone="gold"
-              className="h-1.5"
-            />
-          </div>
-        </Card>
-
-        <Card className="flex flex-col justify-between p-4 sm:p-5">
-          <div className="flex items-center justify-between text-muted">
-            <span className="text-xs font-medium uppercase tracking-wider">Starred</span>
-            <IStar className="h-4 w-4 text-gold fill-gold" />
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-medium tabular-nums text-ink">{starred.size}</span>
-            <span className="text-xs text-muted">bookmarked</span>
-          </div>
-          <p className="mt-3 text-xs text-muted truncate">Quick access focus deck</p>
-        </Card>
-
-        <Card className="flex flex-col justify-between p-4 sm:p-5">
-          <div className="flex items-center justify-between text-muted">
-            <span className="text-xs font-medium uppercase tracking-wider">Daily Goal</span>
-            <ITarget className="h-4 w-4 text-red" />
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-medium tabular-nums text-ink">15</span>
-            <span className="text-xs text-muted">words/day</span>
-          </div>
-          <p className="mt-3 text-xs text-ok font-medium">Bite-sized mastery</p>
-        </Card>
+      {/* Learn mode shows its own counts, so this line is for the other modes. */}
+      {mode !== "studio" && mode !== "learn" && <div>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-sm">
+          <p><span className="text-xl font-medium tabular-nums text-ink">{known.size.toLocaleString()}</span> of {words.length.toLocaleString()} words mastered</p>
+          <p className="tabular-nums text-muted">{starred.size.toLocaleString()} starred</p>
+        </div>
+        <Progress label="Words mastered" value={words.length ? known.size / words.length : 0} tone="ok" className="mt-2.5 h-1.5" />
       </div>}
 
       {/* Main Bar: Study Mode Pills & Deck Selector */}

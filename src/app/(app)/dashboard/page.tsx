@@ -84,9 +84,9 @@ export default async function Dashboard() {
     <div>
       <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[30px] leading-tight font-medium tracking-[-0.01em]">Welcome back, {first}</h1>
+          <h1 className="text-[30px] leading-tight font-medium tracking-[-0.01em]">{s.answered ? "Welcome back" : "Welcome"}, {first}</h1>
           <p className="mt-1 text-[15px] text-muted">
-            {daysLeft !== null && daysLeft >= 0 ? `${daysLeft} day${daysLeft === 1 ? "" : "s"} until your SAT. Let's make them count.` : "Every question you practice moves you forward."}
+            {daysLeft !== null && daysLeft >= 0 ? `${daysLeft} day${daysLeft === 1 ? "" : "s"} until your SAT. Let's make them count.` : s.answered ? `${s.answered.toLocaleString()} question${s.answered === 1 ? "" : "s"} answered so far.` : "Set a test date to see how many days you have."}
           </p>
         </div>
         <LinkButton href="/practice">Start practicing <IArrowR className="h-4 w-4" /></LinkButton>
