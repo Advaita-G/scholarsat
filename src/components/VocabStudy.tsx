@@ -354,7 +354,7 @@ export function VocabStudy({
             { id: "top50" as DeckFilter, label: "Top 50 Essentials" },
             { id: "context" as DeckFilter, label: "In Context" },
             { id: "academic" as DeckFilter, label: "Hard Academic" },
-            { id: "learning" as DeckFilter, label: `Learning (${words.length - known.size})` },
+            { id: "learning" as DeckFilter, label: `Not mastered (${words.length - known.size})` },
             { id: "starred" as DeckFilter, label: `Starred (${starred.size})` },
             { id: "all" as DeckFilter, label: `All (${words.length})` },
           ].map((d) => (
@@ -474,7 +474,6 @@ export function VocabStudy({
                     <p className="text-4xl sm:text-5xl font-medium tracking-tight text-ink font-serif">
                       {currentWord.word}
                     </p>
-                    <p className="mt-3 text-sm italic text-muted">/{currentWord.pos}/</p>
                     <p className="mt-8 text-xs font-medium uppercase tracking-wider text-red group-hover:underline">
                       Tap card or press Space to reveal
                     </p>
