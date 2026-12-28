@@ -11,6 +11,7 @@ import {
   classOptions,
   daysUntil,
   formatDate,
+  isCalendarDate,
   ordinal,
   percentile,
   questionsPerDay,
@@ -50,9 +51,8 @@ export function Onboarding({ signedIn, firstName, initial }: Props) {
   const [cur, setCur] = useState(initial?.currentScore ?? 1000);
   const [untested, setUntested] = useState(false);
   const [goal, setGoal] = useState(initial?.targetScore ?? 1400);
-  const [goalTouched, setGoalTouched] = useState(false);
+  const [goalTouched, setGoalTouched] = useState(initial?.targetScore != null);
   const [dateUnsure, setDateUnsure] = useState(false);
-  const [customOpen, setCustomOpen] = useState(false);
   const [notSure, setNotSure] = useState(false);
   const [built, setBuilt] = useState(0); // checklist items done on the plan step
   const [saving, setSaving] = useState(false);
@@ -60,6 +60,7 @@ export function Onboarding({ signedIn, firstName, initial }: Props) {
   const [done, setDone] = useState<Set<Step>>(new Set());
   const idx = STEPS.indexOf(step);
   const dates = useMemo(() => upcomingDates(today), [today]);
+  const [customOpen, setCustomOpen] = useState(() => !!initial?.testDate && !dates.some(d => d.iso === initial.testDate));
   const classes = useMemo(() => classOptions(today), [today]);
   const recommended = dates.find((d) => d.days >= 45)?.iso;
 
@@ -100,7 +101,7 @@ export function Onboarding({ signedIn, firstName, initial }: Props) {
     current: true,
     goal: true,
     class: !!a.gradClass,
-    date: a.testDate !== null || dateUnsure,
+    date: dateUnsure || (isCalendarDate(a.testDate) && daysUntil(a.testDate, today) >= 0),
     time: a.studyMinutes !== null,
     focus: a.focus.length > 0 || notSure,
     plan: true,
@@ -121,22 +122,21 @@ export function Onboarding({ signedIn, firstName, initial }: Props) {
   });
 
   /* ---------- saving ---------- */
-  const answers = (): OnboardingAnswers => ({ ...a, targetScore: a.targetScore ?? goal });
   const save = async (to: string, skip = false) => {
     if (saving) return;
     setSaving(true);
     setSaveError("");
     try {
       if (signedIn) {
-        const response = await fetch("/api/onboarding", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(skip ? { skip: true } : answers()) });
+        const response = await fetch("/api/onboarding", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(skip ? { skip: true } : a) });
         if (response.status === 401) {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(skip ? { skip: true } : answers()));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(skip ? { skip: true } : a));
           router.push("/login?next=/onboarding/finish");
           return;
         }
         if (!response.ok) throw new Error();
       } else {
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(answers())); } catch {}
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(a)); } catch {}
       }
       router.push(to);
       router.refresh();
@@ -334,7 +334,7 @@ export function Onboarding({ signedIn, firstName, initial }: Props) {
               </button>
             );
           })}
-          <button type="button" role="radio" aria-checked={customOpen} onClick={() => { setCustomOpen(true); setDateUnsure(false); }} className={radioRow(customOpen)}>
+          <button type="button" role="radio" aria-checked={customOpen} onClick={() => { if (!customOpen) set({ testDate: null }); setCustomOpen(true); setDateUnsure(false); }} className={radioRow(customOpen)}>
             {dot(customOpen)}
             <span className="text-[15px] font-medium">A different date</span>
           </button>
@@ -343,7 +343,7 @@ export function Onboarding({ signedIn, firstName, initial }: Props) {
               type="date"
               aria-label="Custom test date"
               min={new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10)}
-              value={a.testDate && !dates.some((d) => d.iso === a.testDate) ? a.testDate : ""}
+              value={a.testDate ?? ""}
               onChange={(e) => set({ testDate: e.target.value || null })}
               className="w-full animate-rise rounded-xl border border-line-strong px-4 py-3 text-[15px] outline-none focus:border-red focus:ring-4 focus:ring-red/10"
             />
@@ -496,7 +496,7 @@ export function Onboarding({ signedIn, firstName, initial }: Props) {
                   {signedIn ? (
                     <Button size="lg" disabled={saving} onClick={() => save(plan.start.href)}>{saving ? "Saving…" : <>Let&apos;s go <IArrowR className="h-4 w-4" /></>}</Button>
                   ) : (
-                    <LinkButton size="lg" href="/signup?next=/onboarding/finish" onClick={() => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(answers())); } catch {} }}>Save my plan <IArrowR className="h-4 w-4" /></LinkButton>
+                    <LinkButton size="lg" href="/signup?next=/onboarding/finish" onClick={() => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(a)); } catch {} }}>Save my plan <IArrowR className="h-4 w-4" /></LinkButton>
                   )}
                 </div>
 

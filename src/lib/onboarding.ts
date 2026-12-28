@@ -68,6 +68,12 @@ export function scoreTier(score: number) {
 /** Typical national SAT Saturdays. Students should confirm exact dates on collegeboard.org. */
 export const SAT_DATES = ["2026-12-05", "2027-03-13", "2027-05-01", "2027-06-05", "2027-08-28", "2027-10-02", "2027-11-06", "2027-12-04"];
 
+export function isCalendarDate(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const day = new Date(value + "T00:00:00Z");
+  return Number.isFinite(day.getTime()) && day.toISOString().slice(0, 10) === value;
+}
+
 export function parseDate(iso: string) {
   return new Date(iso + "T00:00:00");
 }
@@ -180,7 +186,7 @@ export function sanitizeAnswers(b: Record<string, unknown>) {
   const allDomains = [...TAXONOMY.math, ...TAXONOMY.rw].map((d) => d.domain);
   const focus = Array.isArray(b.focus) ? [...new Set(b.focus.map(String))].filter((d) => allDomains.includes(d)) : [];
   const cls = String(b.gradClass ?? "");
-  const date = /^\d{4}-\d{2}-\d{2}$/.test(String(b.testDate ?? "")) ? String(b.testDate) : null;
+  const date = isCalendarDate(b.testDate) ? b.testDate : null;
   return {
     currentScore: num(b.currentScore, 400, 1600, 10),
     targetScore: num(b.targetScore, 400, 1600, 10),

@@ -1,3 +1,4 @@
+import { isCalendarDate } from "@/lib/onboarding";
 import { db } from "@/lib/db";
 import {
   destroySession,
@@ -45,7 +46,8 @@ export async function POST(req: Request) {
   if (b.action === "profile") {
     const name = String(b.name ?? "").trim().slice(0, 60) || user.name;
     const target = b.target_score ? Math.min(1600, Math.max(400, Math.round(Number(b.target_score) / 10) * 10)) : null;
-    const date = /^\d{4}-\d{2}-\d{2}$/.test(String(b.test_date ?? "")) ? String(b.test_date) : null;
+    const date = b.test_date || null;
+    if (date !== null && !isCalendarDate(date)) return bad("Please enter a valid test date.");
     db.prepare("UPDATE users SET name = ?, target_score = ?, test_date = ? WHERE id = ?").run(name, target, date, user.id);
     return json({ ok: true });
   }
