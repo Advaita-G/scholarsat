@@ -101,7 +101,7 @@ It is built by [**CodeStarters**](https://codestarters.org), a student-led nonpr
 - Email signup **or Google sign-in**, with account linking and a way to disconnect.
 - **Animated owl mascot** (a hand-split SVG) that blinks, flaps, hops on correct answers, droops on wrong ones, and covers its eyes when you type a password.
 - **Responsive on purpose:** audited from 320px phones to 3440px ultrawides.
-- **No analytics, no trackers, no ads.** The only third parties are Google (if you choose Google sign-in) and Desmos (if you set an API key).
+- **Visitor counts only, no ads.** We use Google Analytics to count visits and see aggregate usage. We don't send your account details or practice data to it. The only third parties are Google Analytics, Google (if you choose Google sign-in), and Desmos (if you set an API key).
 
 ## 🧠 How it works
 
@@ -263,7 +263,7 @@ ScholarSAT runs happily on a single small VPS with Docker and [Caddy](https://ca
 - Question reads and answer checks share one request limit on the single app server: per account for signed-in students (120 a minute) and per network for visitors (600 a minute). Keep the app behind Caddy so client addresses come from the trusted proxy; a CDN in front of Caddy needs Caddy's `trusted_proxies` setting. The home page, practice, tutor, vocabulary and daily pages, and their question, answer and vocabulary APIs also reject known AI crawler identifiers, selected from [ai.robots.txt v2.2](https://github.com/ai-robots-txt/ai.robots.txt/tree/v2.2). `robots.txt` asks those crawlers to stay off the site. Public content and source remain accessible to clients that do not identify themselves as crawlers.
 - The daily poll never sends the correct answer to the client.
 - Security headers are set for all routes (`X-Frame-Options: DENY`, `nosniff`, a strict `Referrer-Policy`, and a locked-down `Permissions-Policy`).
-- There is **no analytics, tracking, or advertising** in the code.
+- We use **Google Analytics** for aggregate visit counts only. No account details or practice data are sent to it, and there is no advertising.
 
 Found a vulnerability? Please don't open a public issue. Contact the maintainers privately through GitHub instead.
 

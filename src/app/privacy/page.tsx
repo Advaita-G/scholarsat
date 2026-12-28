@@ -10,7 +10,9 @@ export default function Privacy() {
       <h2>What we store</h2>
       <p>Your name, email address, a securely hashed password, your answers, saved questions, test results, and the optional goal and test date you enter in Settings.</p>
       <h2>What we don&apos;t do</h2>
-      <p>We don&apos;t sell your data, run advertising, or use third-party tracking scripts. A session cookie keeps you logged in.</p>
+      <p>We don&apos;t sell your data or run advertising. A session cookie keeps you logged in.</p>
+      <h2>Analytics</h2>
+      <p>We use Google Analytics to count visits and see aggregate usage. We don&apos;t send your account details, answers, saved questions, or test results to it.</p>
       <h2>Optional AI tutor</h2>
       <p>If you choose a ChatGPT plan or an OpenAI key in the tutor, ScholarSAT sends the exercise to OpenAI. API keys stay in tab memory and pass through the server for that request. The local ChatGPT connection uses a separate HTTP-only cookie. Its credentials stay in server memory for this session. Disconnect from the tutor or manage access in ChatGPT settings. When you choose Other AI providers, the browser sends the exercise and follow-ups directly to your selected provider using the key saved in that browser.</p>
       <h2>Deleting your data</h2>
