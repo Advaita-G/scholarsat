@@ -74,6 +74,16 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang="en" className={inter.variable} suppressHydrationWarning>
       <head>
+        <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PNTDT56F" />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+`,
+          }}
+        />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         {brandFontCss ? <style dangerouslySetInnerHTML={{ __html: brandFontCss }} /> : null}
       </head>
