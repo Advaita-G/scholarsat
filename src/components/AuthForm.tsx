@@ -93,7 +93,7 @@ export function AuthForm({ mode, google, error, next }: { mode: "login" | "signu
             <button
               type="button"
               onClick={() => { setShow((s) => !s); setShy(show); }}
-              className="absolute right-1.5 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink"
+              className="absolute right-0.5 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink"
               aria-label={show ? "Hide password" : "Show password"}
               aria-pressed={show}
             >
