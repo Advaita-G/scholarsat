@@ -21,3 +21,5 @@ NODE_OPTIONS="--require=$PWD/tests/fixtures/github.cjs" npm run dev -- -H 127.0.
 ```
 
 With Playwright available via NODE_PATH and Chrome installed, run `node tests/browser/github-star.cjs` in another terminal. Run `node tests/browser/onboarding.cjs` against the same local address with the gate disabled.
+
+The onboarding background uses a WebP detail of NASA’s public-domain [Apollo 17 Station 1 panorama](https://commons.wikimedia.org/wiki/File:Apollo_17_Moon_Panorama.jpg), frames AS17-134-20408 to AS17-134-20431. The point of light is a CSS effect.

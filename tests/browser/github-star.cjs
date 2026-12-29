@@ -44,6 +44,10 @@ assert.equal(new URL(origin).hostname, "localhost");
     await popup.waitForLoadState();
     assert.equal(popup.url(), "https://github.com/Codestarters-Foundation/scholarsat");
     await popup.close();
+    assert.match(await page.locator("main p").first().innerText(), /Starred/);
+    const primary = page.getByRole("link", { name: "Verify my star" });
+    const secondary = page.getByRole("link", { name: "Reopen GitHub" });
+    assert.ok((await primary.boundingBox()).x < (await secondary.boundingBox()).x);
     await check("/api/tests", 403);
     // Stop at the first redirect, before leaving localhost.
     await page.route("**/api/github/star?**", async route => {
@@ -53,7 +57,7 @@ assert.equal(new URL(origin).hostname, "localhost");
       const state = url.searchParams.get("state");
       await route.fulfill({ status: 307, headers: { location: "/api/github/star/callback?state=" + state + "&code=missing" } });
     });
-    await page.getByRole("link", { name: "Verify my star" }).click();
+    await primary.click();
     assert.match(await page.getByRole("alert").innerText(), /couldn’t find your star/);
     assert.equal(await page.evaluate(() => document.body.scrollWidth), 375);
     const start = "/api/github/star?next=" + encodeURIComponent(dest);
