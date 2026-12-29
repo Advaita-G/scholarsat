@@ -40,9 +40,9 @@ const DOMAIN_HINT: Record<string, string> = {
 
 const CHECKLIST = ["Reading your goal", "Matching skills to your weak spots", "Scheduling around your test date", "Setting your daily target"];
 
-type Props = { signedIn: boolean; firstName: string; initial?: Partial<OnboardingAnswers> };
+type Props = { requireStar: boolean; signedIn: boolean; firstName: string; initial?: Partial<OnboardingAnswers> };
 
-export function Onboarding({ signedIn, firstName, initial }: Props) {
+export function Onboarding({ requireStar, signedIn, firstName, initial }: Props) {
   const router = useRouter();
   const today = useMemo(() => new Date(), []);
   const [step, setStep] = useState<Step>("welcome");
@@ -504,7 +504,7 @@ export function Onboarding({ signedIn, firstName, initial }: Props) {
                   <button type="button" onClick={() => go("welcome", -1)} className="text-muted hover:text-ink">← Start over</button>
                   {signedIn ? (
                     <button type="button" disabled={saving} onClick={() => save("/dashboard")} className="font-medium text-red hover:underline">Go to my dashboard</button>
-                  ) : (
+                  ) : requireStar ? null : (
                     <button type="button" disabled={saving} onClick={() => save("/practice")} className="text-muted hover:text-ink">Keep practicing as a guest</button>
                   )}
                 </div>

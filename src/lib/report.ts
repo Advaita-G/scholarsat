@@ -65,5 +65,5 @@ export function skillBreakdown(rows: readonly ReportRow[], minSeen = 2) {
 }
 
 export function scoreShareText(p: { total: number; rw: number; math: number; goal: number | null }) {
-  return `I scored an estimated ${p.total} (${p.rw} Reading and Writing, ${p.math} Math) on a free ScholarSAT practice test${p.goal ? `, aiming for ${p.goal}` : ""}. Try one, no account needed.`;
+  return `I scored an estimated ${p.total} (${p.rw} Reading and Writing, ${p.math} Math) on a free ScholarSAT practice test${p.goal ? `, aiming for ${p.goal}` : ""}. Try one for free.`;
 }

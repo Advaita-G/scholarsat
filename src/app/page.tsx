@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { starRequired } from "@/lib/star-gate";
 import { getUser } from "@/lib/auth";
 import { BY_ID, counts } from "@/lib/bank";
 import { MODULES } from "@/lib/tests";
@@ -35,9 +36,9 @@ export default async function Landing({searchParams}: {searchParams: Promise<{mo
       </main>
       <footer className="lunar-footer measure">
         <div><strong>ScholarSAT</strong><span>Free SAT practice by <a href="https://codestarters.org">CodeStarters</a>.</span></div>
-        <div className="footer-fine"><details><summary>Access &amp; costs</summary><p id="faq">Practice and vocabulary are free. A free account adds timed tests and saved progress. AI costs depend on the provider you choose.</p></details><nav aria-label="Footer"><Link href="/tutor">AI tutor</Link><a href={repo}>GitHub</a><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link></nav></div>
+        <div className="footer-fine"><details><summary>Access &amp; costs</summary><p id="faq">{starRequired() ? "To practice, create a free account and star ScholarSAT on GitHub." : "Practice and vocabulary are free. A free account adds timed tests and saved progress."} AI costs depend on the provider you choose.</p></details><nav aria-label="Footer"><Link href="/tutor">AI tutor</Link><a href={repo}>GitHub</a><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link></nav></div>
       </footer>
-      <SiteAssistant facts={{ questions: bank.total, skills, testQuestions, testLength: `${Math.floor(minutes / 60)} h ${minutes % 60} min` }} />
+      <SiteAssistant facts={{ requireStar: starRequired(), questions: bank.total, skills, testQuestions, testLength: `${Math.floor(minutes / 60)} h ${minutes % 60} min` }} />
     </div>
   );
 }

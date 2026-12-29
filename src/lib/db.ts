@@ -31,6 +31,13 @@ function open() {
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       expires_at INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS star_checks (
+      session_token TEXT PRIMARY KEY REFERENCES sessions(token) ON DELETE CASCADE,
+      state TEXT NOT NULL,
+      verifier TEXT NOT NULL,
+      destination TEXT NOT NULL,
+      expires_at INTEGER NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS attempts (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -85,6 +92,7 @@ function open() {
       if (!String(e).includes("duplicate column")) throw e;
     }
   };
+  addColumn("github_star_verified_at", "INTEGER");
   addColumn("google_sub", "TEXT");
   addColumn("grad_class", "TEXT");
   addColumn("current_score", "INTEGER");

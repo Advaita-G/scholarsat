@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const n = QUESTIONS.filter((q) => q.skill === e.skill).length;
   return {
     title: `Free SAT ${e.skill} practice questions`,
-    description: `${n} free SAT ${SECTION_LABEL[e.section]} practice questions on ${e.skill}, with step-by-step explanations. No account needed.`,
+    description: `${n} free SAT ${SECTION_LABEL[e.section]} practice questions on ${e.skill}, with step-by-step explanations.`,
     alternates: { canonical: `/sat/${e.slug}` },
   };
 }

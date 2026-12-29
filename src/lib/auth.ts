@@ -4,8 +4,9 @@ import { randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "./db";
+import { SESSION_COOKIE } from "./session-cookie";
 
-export const SESSION_COOKIE = "ss_session";
+export { SESSION_COOKIE };
 const SESSION_DAYS = 30;
 
 export type User = {

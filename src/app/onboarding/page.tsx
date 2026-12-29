@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getUser } from "@/lib/auth";
+import { starRequired } from "@/lib/star-gate";
 import { Onboarding } from "@/components/onboarding/Onboarding";
 
 export const metadata: Metadata = { title: "Build your plan" };
@@ -12,6 +13,7 @@ export default async function OnboardingPage() {
   return (
     <Onboarding
       signedIn={!!user}
+      requireStar={starRequired()}
       firstName={user?.name.split(" ")[0] ?? ""}
       initial={user ? { currentScore: user.current_score, targetScore: user.target_score, gradClass: user.grad_class, testDate: user.test_date, studyMinutes: user.study_minutes, focus } : undefined}
     />

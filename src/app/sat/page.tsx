@@ -7,7 +7,7 @@ import { PublicShell } from "@/components/PublicShell";
 
 export const metadata: Metadata = {
   title: "Free SAT practice by skill",
-  description: "Free SAT practice questions for every Reading and Writing and Math skill, with step-by-step explanations. No account needed.",
+  description: "Free SAT practice questions for every Reading and Writing and Math skill, with step-by-step explanations.",
   alternates: { canonical: "/sat" },
 };
 
@@ -17,7 +17,7 @@ export default function SatHub() {
   return (
     <PublicShell>
       <h1 className="font-display text-4xl font-semibold">Free SAT practice by skill</h1>
-      <p className="mt-3 max-w-2xl text-muted">{c.total.toLocaleString("en-US")} free questions across every Digital SAT skill. Pick one, try a few examples, then practice with instant explanations. No account needed.</p>
+      <p className="mt-3 max-w-2xl text-muted">{c.total.toLocaleString("en-US")} free questions across every Digital SAT skill. Pick one, try a few examples, then practice with instant explanations.</p>
       {(["rw", "math"] as const).map((section) => (
         <section key={section} className="mt-10">
           <h2 className="font-display text-2xl font-semibold">{SECTION_LABEL[section]}</h2>

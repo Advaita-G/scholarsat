@@ -1,7 +1,8 @@
 // Run against a local, gate-off server with Playwright on NODE_PATH.
+/* eslint-disable @typescript-eslint/no-require-imports -- Resolve Playwright from NODE_PATH in the CommonJS browser runner. */
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
-const origin = process.env.PREVIEW_URL || "http://127.0.0.1:3876";
+const origin = process.env.PREVIEW_URL || "http://localhost:3876";
 (async () => {
   const browser = await chromium.launch({ headless: true, channel: "chrome" });
   try {

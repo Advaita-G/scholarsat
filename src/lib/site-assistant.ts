@@ -1,6 +1,6 @@
 import type { ChatMessage } from "./ai";
 
-export type Facts = { questions: number; skills: number; testQuestions: number; testLength: string };
+export type Facts = { requireStar?: boolean; questions: number; skills: number; testQuestions: number; testLength: string };
 export type Topic = { id: string; title: string; keywords: string[]; answer: string; links?: { label: string; href: string }[] };
 
 /** What the site assistant knows. Plain facts, so the free built-in answers and the optional AI agree. */
@@ -11,11 +11,11 @@ export function topics(f: Facts): Topic[] {
       answer: "Yes. Every question, practice test and feature is free, with no trial, no premium plan and no card. ScholarSAT is open source and run by CodeStarters, a student-led nonprofit. The only thing that can cost money is the optional AI tutor, and only if you connect a paid AI account of your own.",
       links: [{ label: "Create a free account", href: "/signup" }] },
     { id: "start", title: "Where should I start?", keywords: ["start", "begin", "begin", "first", "where", "how", "use", "getting started", "new"],
-      answer: `Try a few questions in Practice right now, no account needed. Then make a free account and take a baseline mock test. Your dashboard will point you at the skills worth drilling first, and every miss is saved for review.`,
+      answer: f.requireStar ? "Create a free account, star ScholarSAT on GitHub, then verify your star to start practicing." : `Try a few questions in Practice right now, no account needed. Then make a free account and take a baseline mock test. Your dashboard will point you at the skills worth drilling first, and every miss is saved for review.`,
       links: [{ label: "Practice now", href: "/practice" }, { label: "Create a free account", href: "/signup" }] },
     { id: "account", title: "Do I need an account?", keywords: ["account", "sign", "signup", "login", "log", "register", "email", "need"],
-      answer: "No. You can practice from the question bank without signing in. A free account adds saved progress, mistake review, daily questions with streaks, a predicted score and full-length practice tests.",
-      links: [{ label: "Practice without an account", href: "/practice" }] },
+      answer: f.requireStar ? "Yes. You need a free ScholarSAT account and a GitHub account to star the project before practicing." : "No. You can practice from the question bank without signing in. A free account adds saved progress, mistake review, daily questions with streaks, a predicted score and full-length practice tests.",
+      links: [{ label: f.requireStar ? "Practice" : "Practice without an account", href: "/practice" }] },
     { id: "questions", title: "What questions are in it?", keywords: ["questions", "bank", "official", "college", "board", "real", "original", "skills", "domains", "math", "reading", "writing", "rw", "topics", "content"],
       answer: `${n} questions across ${f.skills} skills, written for this project to follow the digital SAT's structure: the same domains, skills and question formats. They aren't official College Board questions. Every one has a worked explanation, and math answers are computed by the program so any equivalent form (0.5, .5, 1/2) is accepted.`,
       links: [{ label: "Open the question bank", href: "/practice" }, { label: "Search questions", href: "/practice/search" }] },

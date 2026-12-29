@@ -1,0 +1,52 @@
+.sky {
+  --horizon: clamp(9rem, 24svh / var(--zoom, 1), 26rem);
+  --photo-width: max(100vw / var(--zoom, 1), var(--horizon) * 7.25);
+  display: grid;
+  grid-template-rows: auto 1fr var(--horizon);
+  min-height: calc(100svh / var(--zoom, 1));
+  color: white;
+  /* The Apollo panorama has a black strip below its 230th row (1024px wide). */
+  background: #000 url("/landing/lunar/taurus-littrow.webp") 48% calc(100% + var(--photo-width) * .114) / var(--photo-width) auto no-repeat;
+}
+.sky header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: clamp(16px, 3vw, 44px) clamp(16px, 5vw, 88px);
+}
+.sky header a { display: inline-flex; align-items: center; min-height: 44px; }
+.sky header a:last-child { font-size: 14px; color: #d4d4d8; }
+.sky header a:last-child:hover { color: white; text-decoration: underline; }
+.sky main { text-align: center; padding: 24px 20px; align-self: center; }
+.sky h1 { font-size: clamp(36px, 5.5vw, 88px); font-weight: 550; line-height: 1.05; letter-spacing: -.045em; }
+.sky p { margin: 22px auto 0; color: #e0e0e3; font-size: clamp(16px, 1.5vw, 21px); line-height: 1.65; text-wrap: balance; }
+.sky strong { display: inline-flex; gap: 4px; align-items: center; color: white; font-weight: 600; vertical-align: bottom; }
+.sky strong svg { width: 1.15em; height: 1.15em; fill: #ffcf66; color: #ffcf66; }
+.sky p[role="alert"] { max-width: 440px; font-size: 16px; color: #ffce92; line-height: 1.5; }
+.actions { display: flex; flex-direction: column; align-items: center; margin: 30px auto 18px; gap: 8px; }
+.actions a {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  min-height: 50px;
+  border-radius: 99px;
+  font-size: 16px;
+  font-weight: 550;
+  transition: transform 150ms var(--ease-out), background-color 150ms, color 150ms;
+}
+.actions a:active { transform: scale(.97); }
+.sky a:focus-visible { outline: 3px solid #ffcf66; outline-offset: 4px; }
+.primary { background: white; color: #121214; min-width: min(260px, 100%); padding: 0 24px; }
+.primary:hover { background: #f4e6c6; }
+.secondary { color: #e1e1e4; padding: 0 12px; }
+.secondary:hover { color: white; text-decoration: underline; text-underline-offset: 4px; }
+.sky small { display: block; font-size: 14px; color: #bcbcc3; text-wrap: balance; }
+@media (max-width: 500px) {
+  .sky h1 { font-size: 10.5vw; letter-spacing: -.03em; }
+  .sky header a:last-child { font-size: 13px; }
+  .sky main { padding-inline: 14px; }
+  .sky p { font-size: 16px; }
+  .sky small { max-width: 260px; margin: auto; }
+}

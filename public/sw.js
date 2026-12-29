@@ -1,12 +1,12 @@
 /* ScholarSAT service worker: keeps the app's files, and an offline practice page, available with no connection.
    It never caches API calls or signed-in pages, so nobody sees another person's data. */
-const VERSION = "v1";
+const VERSION = "v2";
 const STATIC = `ss-static-${VERSION}`;
 const PAGES = `ss-pages-${VERSION}`;
 const OFFLINE_URL = "/offline";
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(PAGES).then((c) => c.add(OFFLINE_URL)).catch(() => {}).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(PAGES).then((c) => c.add(new Request(OFFLINE_URL, { redirect: "error" }))).catch(() => {}).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
@@ -43,7 +43,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(req).then(
         (res) => {
-          if (url.pathname === OFFLINE_URL && res.ok) { const copy = res.clone(); caches.open(PAGES).then((c) => c.put(OFFLINE_URL, copy)); }
+          if (url.pathname === OFFLINE_URL && res.ok && !res.redirected) { const copy = res.clone(); caches.open(PAGES).then((c) => c.put(OFFLINE_URL, copy)); }
           return res;
         },
         async () => (await caches.match(OFFLINE_URL, { cacheName: PAGES })) || Response.error(),

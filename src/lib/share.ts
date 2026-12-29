@@ -14,5 +14,5 @@ export function progressText(p: { answered: number; correct: number; streak: num
   const parts = [`${p.answered} SAT questions answered on ScholarSAT (${acc}% right)`];
   if (p.streak > 1) parts.push(`${p.streak}-day streak`);
   if (p.estimate !== null) parts.push(`estimated ${p.estimate}${p.goal ? ` toward a ${p.goal} goal` : ""}`);
-  return parts.join(" · ") + ". Free, no account needed to try it.";
+  return parts.join(" · ") + ". Try it for free.";
 }

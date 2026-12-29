@@ -33,7 +33,7 @@ export default async function Together() {
       </Card>
       <Card className="mt-6">
         <h2 className="text-[17px] font-medium">Teaching a class?</h2>
-        <p className="mt-1 text-sm text-muted">Make a question set, send students one link, and watch results come in. Students type a name and start. No accounts.</p>
+        <p className="mt-1 text-sm text-muted">Make a question set, send students one link, and watch results come in. Students type a name and start.</p>
         <div className="mt-4"><LinkButton href="/class/new" variant="secondary">Open classroom</LinkButton></div>
       </Card>
     </div>

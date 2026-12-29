@@ -44,7 +44,7 @@ export function ClassJoin({ code, title, items, signedIn, defaultName }: { code:
         <div className="flex justify-center"><Owl size={72} mood="celebrate" /></div>
         <p className="eyebrow mt-4 text-gold-600">Class {code}</p>
         <h1 className="mt-1 text-[24px] leading-tight font-medium">{title}</h1>
-        <p className="mt-1 text-sm text-muted">{items.length} questions. No account needed. Your teacher sees your name and score.</p>
+        <p className="mt-1 text-sm text-muted">{items.length} questions. Your teacher sees your name and score.</p>
         <form onSubmit={join} className="mt-5 grid gap-3 text-left">
           <label className="grid gap-1.5 text-sm">
             <span className="font-medium">Your name</span>

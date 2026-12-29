@@ -11,6 +11,8 @@ export default function Privacy() {
       <p>Your name, email address, a securely hashed password, your answers, saved questions, test results, and the optional goal and test date you enter in Settings.</p>
       <h2>What we don&apos;t do</h2>
       <p>We don&apos;t sell your data or run advertising. A session cookie keeps you logged in.</p>
+      <h2>GitHub star verification</h2>
+      <p>When required, we ask GitHub if you starred ScholarSAT. Stars are public on GitHub. We keep the date of a successful check, not your GitHub access token. Your study answers and scores stay out of this check.</p>
       <h2>Analytics</h2>
       <p>We use Google Analytics to count visits and see aggregate usage. We don&apos;t send your account details, answers, saved questions, or test results to it.</p>
       <h2>Optional AI tutor</h2>
